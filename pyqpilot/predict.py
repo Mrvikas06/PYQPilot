@@ -168,3 +168,12 @@ def match_subject_questions(conn: sqlite3.Connection, subject_id: int) -> int:
             update_question_topic(conn, int(row["id"]), topic_id)
             matched += 1
     return matched
+
+
+def get_unmatched_questions(conn: sqlite3.Connection, subject_id: int) -> list[dict[str, Any]]:
+    """Return questions for a subject that are not yet linked to a syllabus topic."""
+    return [
+        dict(row)
+        for row in list_subject_questions(conn, subject_id)
+        if row["topic_id"] is None
+    ]
