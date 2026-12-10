@@ -1,18 +1,22 @@
 """Predict likely exam topics with past-paper evidence and backtest."""
 
+import pandas as pd
 import streamlit as st
 
 from pyqpilot.config import load_settings
 from pyqpilot.db import (
     get_connection,
     init_db,
+    list_subject_questions,
     list_subjects,
+    list_topics_for_subject,
     save_syllabus_units,
 )
 from pyqpilot.predict import (
     load_syllabus_text,
     match_subject_questions,
     parse_syllabus,
+    rank_topics,
 )
 
 
@@ -56,6 +60,31 @@ def main() -> None:
                 saved_topics = save_syllabus_units(conn, subject_id, units)
                 matched = match_subject_questions(conn, subject_id)
                 st.success(f"Saved {saved_topics} topics and matched {matched} questions.")
+
+    topics = [dict(r) for r in list_topics_for_subject(conn, subject_id)]
+    questions = [dict(r) for r in list_subject_questions(conn, subject_id)]
+
+    if not topics:
+        st.info("Load a syllabus above to see ranked topics.")
+        conn.close()
+        return
+
+    ranked = rank_topics(questions, topics)
+    st.subheader("Ranked Topics")
+    table_rows = [
+        {
+            "Unit": f"Unit {r['unit_number']}",
+            "Topic": r["topic_name"],
+            "Score": r["score"],
+            "Appearances": r["frequency"],
+            "Recency": r["recency_score"],
+            "Marks": r["marks_score"],
+            "Gap": r["gap_score"],
+            "Syllabus": r["syllabus_score"],
+        }
+        for r in ranked
+    ]
+    st.dataframe(pd.DataFrame(table_rows), use_container_width=True)
 
     conn.close()
 
