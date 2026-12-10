@@ -31,6 +31,15 @@ def init_db(conn: sqlite3.Connection) -> None:
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE (university, semester, code)
         );
+
+        CREATE TABLE IF NOT EXISTS units (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+            unit_number INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            weight REAL NOT NULL DEFAULT 1.0,
+            UNIQUE (subject_id, unit_number)
+        );
         """
     )
     conn.commit()
