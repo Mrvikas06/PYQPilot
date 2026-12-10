@@ -40,6 +40,14 @@ def init_db(conn: sqlite3.Connection) -> None:
             weight REAL NOT NULL DEFAULT 1.0,
             UNIQUE (subject_id, unit_number)
         );
+
+        CREATE TABLE IF NOT EXISTS topics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            syllabus_weight REAL NOT NULL DEFAULT 1.0,
+            UNIQUE (unit_id, name)
+        );
         """
     )
     conn.commit()
