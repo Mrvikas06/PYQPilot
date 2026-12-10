@@ -317,3 +317,70 @@ def compute_syllabus_weights(topics: list[dict[str, Any]]) -> dict[int, float]:
     if max_w > 0:
         return {tid: val / max_w for tid, val in raw.items()}
     return raw
+
+
+DEFAULT_SCORE_WEIGHTS = {
+    "frequency": 0.30,
+    "recency": 0.25,
+    "marks": 0.20,
+    "gap": 0.15,
+    "syllabus": 0.10,
+}
+
+
+def rank_topics(
+    questions: list[dict[str, Any]],
+    topics: list[dict[str, Any]],
+    latest_year: int | None = None,
+    weights: dict[str, float] | None = None,
+) -> list[dict[str, Any]]:
+    """Rank all syllabus topics by combining frequency, recency, marks, gap, and syllabus."""
+    if not topics:
+        return []
+
+    w = {**DEFAULT_SCORE_WEIGHTS, **(weights or {})}
+    freq_counts = count_topic_frequency(questions, topics)
+    max_freq = max(freq_counts.values(), default=0)
+    freq_norm = {
+        tid: (cnt / max_freq if max_freq > 0 else 0.0) for tid, cnt in freq_counts.items()
+    }
+    recency = compute_recency_scores(questions, topics, latest_year=latest_year)
+    marks = compute_marks_scores(questions, topics)
+    gap = compute_gap_scores(questions, topics, latest_year=latest_year)
+    syllabus = compute_syllabus_weights(topics)
+
+    evidence_by_topic: dict[int, list[dict[str, Any]]] = {int(t["id"]): [] for t in topics}
+    for q in questions:
+        tid = q.get("topic_id")
+        if tid is not None and int(tid) in evidence_by_topic:
+            evidence_by_topic[int(tid)].append(q)
+
+    ranked: list[dict[str, Any]] = []
+    for t in topics:
+        tid = int(t["id"])
+        combined = (
+            w["frequency"] * freq_norm[tid]
+            + w["recency"] * recency[tid]
+            + w["marks"] * marks[tid]
+            + w["gap"] * gap[tid]
+            + w["syllabus"] * syllabus[tid]
+        )
+        ranked.append(
+            {
+                "topic_id": tid,
+                "topic_name": t["name"],
+                "unit_number": t.get("unit_number", 1),
+                "unit_title": t.get("unit_title", ""),
+                "frequency": freq_counts[tid],
+                "frequency_score": round(freq_norm[tid], 3),
+                "recency_score": round(recency[tid], 3),
+                "marks_score": round(marks[tid], 3),
+                "gap_score": round(gap[tid], 3),
+                "syllabus_score": round(syllabus[tid], 3),
+                "score": round(combined, 4),
+                "evidence": evidence_by_topic[tid],
+            }
+        )
+
+    ranked.sort(key=lambda item: (-item["score"], -item["frequency"], item["unit_number"]))
+    return ranked
