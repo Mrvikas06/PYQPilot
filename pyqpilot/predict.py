@@ -458,16 +458,27 @@ def run_backtest(
             "actual_count": 0,
             "model_hits": 0,
             "model_hit_rate": 0.0,
+            "baseline_hits": 0,
+            "baseline_hit_rate": 0.0,
+            "beats_baseline": False,
             "top_k": top_k,
         }
 
     ranked = rank_topics(train, topics)
     predicted_ids = [int(item["topic_id"]) for item in ranked]
     hits, hit_rate = _hit_rate_for_order(predicted_ids, actual_ids, top_k)
+
+    freq = count_topic_frequency(train, topics)
+    baseline_ids = sorted(freq.keys(), key=lambda tid: (-freq[tid], tid))
+    base_hits, base_rate = _hit_rate_for_order(baseline_ids, actual_ids, top_k)
+
     return {
         "latest_year": latest_year,
         "actual_count": len(actual_ids),
         "model_hits": hits,
         "model_hit_rate": hit_rate,
+        "baseline_hits": base_hits,
+        "baseline_hit_rate": base_rate,
+        "beats_baseline": hit_rate > base_rate,
         "top_k": top_k,
     }

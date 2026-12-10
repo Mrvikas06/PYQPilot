@@ -8,6 +8,7 @@ from pyqpilot.predict import (
     match_question_to_topic,
     parse_syllabus,
     rank_topics,
+    run_backtest,
 )
 
 
@@ -119,3 +120,32 @@ def test_rank_topics_handles_missing_years() -> None:
 
     assert [r["topic_id"] for r in ranked] == [1, 2]
     assert ranked[0]["recency_score"] == 0.0
+
+
+def test_backtest_beats_plain_frequency_baseline() -> None:
+    """Weighted scoring outperforms plain frequency on a hidden latest paper."""
+    topics = [
+        {"id": 1, "name": "Legacy Modems", "unit_number": 1},
+        {"id": 2, "name": "TCP Congestion", "unit_number": 4},
+        {"id": 3, "name": "OSPF Routing", "unit_number": 3},
+    ]
+    questions = [
+        # Legacy Modems appeared 3 times in 2018-2019 as 2-mark questions.
+        {"id": 1, "topic_id": 1, "year": 2018, "marks": 2},
+        {"id": 2, "topic_id": 1, "year": 2018, "marks": 2},
+        {"id": 3, "topic_id": 1, "year": 2019, "marks": 2},
+        # TCP Congestion & OSPF Routing appeared recently (2022-2023) with high marks.
+        {"id": 4, "topic_id": 2, "year": 2022, "marks": 10},
+        {"id": 5, "topic_id": 2, "year": 2023, "marks": 10},
+        {"id": 6, "topic_id": 3, "year": 2022, "marks": 10},
+        {"id": 7, "topic_id": 3, "year": 2023, "marks": 10},
+        # Hidden 2024 paper asks TCP Congestion & OSPF Routing.
+        {"id": 8, "topic_id": 2, "year": 2024, "marks": 10},
+        {"id": 9, "topic_id": 3, "year": 2024, "marks": 10},
+    ]
+    result = run_backtest(questions, topics, top_k=2)
+
+    assert result["latest_year"] == 2024
+    assert result["model_hit_rate"] == 1.0
+    assert result["baseline_hit_rate"] == 0.5
+    assert result["beats_baseline"] is True
