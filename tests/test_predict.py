@@ -1,6 +1,11 @@
 """Tests for syllabus parsing, topic matching, scoring, and backtesting."""
 
-from pyqpilot.predict import load_syllabus_text, parse_syllabus
+from pyqpilot.predict import (
+    find_repeated_questions,
+    load_syllabus_text,
+    match_question_to_topic,
+    parse_syllabus,
+)
 
 
 def test_load_syllabus_text_decodes_txt() -> None:
@@ -26,3 +31,26 @@ def test_parse_syllabus_extracts_units_and_topics() -> None:
     assert units[0]["topics"] == ["OSI Reference Model", "TCP/IP Suite", "Guided Media"]
     assert units[1]["unit_number"] == 2
     assert units[1]["topics"] == ["Framing", "CRC", "Stop and Wait ARQ"]
+
+
+def test_match_question_to_topic_picks_best_overlap() -> None:
+    """Match a question to the syllabus topic with strongest overlap."""
+    topics = [
+        {"id": 1, "name": "OSI Reference Model"},
+        {"id": 2, "name": "Sliding Window Protocol"},
+    ]
+    assert match_question_to_topic("Explain Sliding Window Protocol with diagram.", topics) == 2
+    assert match_question_to_topic("Discuss quantum entanglement.", topics) is None
+
+
+def test_find_repeated_questions_groups_near_duplicates() -> None:
+    """Group paraphrased repeats across papers while leaving unique items out."""
+    questions = [
+        {"id": 1, "year": 2021, "question_text": "Explain TCP three way handshake."},
+        {"id": 2, "year": 2022, "question_text": "Define distance vector routing."},
+        {"id": 3, "year": 2024, "question_text": "Explain the TCP three way handshake in detail."},
+    ]
+    groups = find_repeated_questions(questions)
+
+    assert len(groups) == 1
+    assert [item["id"] for item in groups[0]] == [1, 3]
