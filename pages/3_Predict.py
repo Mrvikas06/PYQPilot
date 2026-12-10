@@ -1,0 +1,64 @@
+"""Predict likely exam topics with past-paper evidence and backtest."""
+
+import streamlit as st
+
+from pyqpilot.config import load_settings
+from pyqpilot.db import (
+    get_connection,
+    init_db,
+    list_subjects,
+    save_syllabus_units,
+)
+from pyqpilot.predict import (
+    load_syllabus_text,
+    match_subject_questions,
+    parse_syllabus,
+)
+
+
+def main() -> None:
+    """Render the topic prediction and syllabus screen."""
+    settings = load_settings()
+    st.set_page_config(page_title="Predict Topics — PYQPilot", page_icon="📊", layout="wide")
+    st.title("Topic Predictions")
+    st.caption(
+        "Predictions are probabilities backed by past-paper evidence, never guarantees. "
+        "All syllabus topics are shown."
+    )
+
+    conn = get_connection(settings.db_path)
+    init_db(conn)
+    subjects = list_subjects(conn)
+    if not subjects:
+        st.info("No subjects found yet. Upload a paper on the Upload page first.")
+        conn.close()
+        return
+
+    subject_map = {f"{s['code']} — {s['name']}": int(s["id"]) for s in subjects}
+    selected_label = st.selectbox("Subject", options=list(subject_map.keys()))
+    subject_id = subject_map[selected_label]
+
+    with st.expander("Load or Update Syllabus"):
+        syllabus_file = st.file_uploader(
+            "Upload syllabus (.txt, .md, .pdf)", type=["txt", "md", "pdf"]
+        )
+        pasted_syllabus = st.text_area("Or paste syllabus text", height=140)
+        if st.button("Save Syllabus & Match Questions"):
+            raw_text = (
+                load_syllabus_text(syllabus_file.name, syllabus_file.getvalue())
+                if syllabus_file is not None
+                else pasted_syllabus.strip()
+            )
+            if not raw_text:
+                st.warning("Please upload a syllabus file or paste syllabus text.")
+            else:
+                units = parse_syllabus(raw_text)
+                saved_topics = save_syllabus_units(conn, subject_id, units)
+                matched = match_subject_questions(conn, subject_id)
+                st.success(f"Saved {saved_topics} topics and matched {matched} questions.")
+
+    conn.close()
+
+
+if __name__ == "__main__":
+    main()
