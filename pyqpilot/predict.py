@@ -308,3 +308,12 @@ def compute_gap_scores(
         # Topics skipped for 1-3 years get a bounded overdue boost.
         scores[t_id] = min(1.0, gap / 3.0)
     return scores
+
+
+def compute_syllabus_weights(topics: list[dict[str, Any]]) -> dict[int, float]:
+    """Normalize syllabus_weight values across all topics to 0..1."""
+    raw = {int(t["id"]): max(0.0, float(t.get("syllabus_weight", 1.0) or 1.0)) for t in topics}
+    max_w = max(raw.values(), default=0.0)
+    if max_w > 0:
+        return {tid: val / max_w for tid, val in raw.items()}
+    return raw
