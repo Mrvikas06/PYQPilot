@@ -114,3 +114,53 @@ def list_subjects(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT id, code, name, university, semester FROM subjects ORDER BY code"
     ).fetchall()
+
+
+def insert_paper(
+    conn: sqlite3.Connection,
+    subject_id: int,
+    file_name: str,
+    file_path: str,
+    file_hash: str,
+    year: int | None = None,
+    exam_session: str = "",
+) -> tuple[int, bool]:
+    """Insert a paper if its hash is new for the subject; return (paper_id, created)."""
+    existing = conn.execute(
+        "SELECT id FROM papers WHERE subject_id = ? AND file_hash = ?",
+        (subject_id, file_hash),
+    ).fetchone()
+    if existing is not None:
+        return int(existing["id"]), False
+
+    cur = conn.execute(
+        """
+        INSERT INTO papers (subject_id, year, exam_session, file_name, file_path, file_hash)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (subject_id, year, exam_session.strip(), file_name, file_path, file_hash),
+    )
+    conn.commit()
+    assert cur.lastrowid is not None
+    return int(cur.lastrowid), True
+
+
+def list_papers(conn: sqlite3.Connection, subject_id: int | None = None) -> list[sqlite3.Row]:
+    """Return uploaded papers, optionally filtered by subject_id."""
+    if subject_id is not None:
+        return conn.execute(
+            """
+            SELECT id, subject_id, year, exam_session, file_name, status, ocr_used, created_at
+            FROM papers
+            WHERE subject_id = ?
+            ORDER BY COALESCE(year, 0) DESC, id DESC
+            """,
+            (subject_id,),
+        ).fetchall()
+    return conn.execute(
+        """
+        SELECT id, subject_id, year, exam_session, file_name, status, ocr_used, created_at
+        FROM papers
+        ORDER BY COALESCE(year, 0) DESC, id DESC
+        """
+    ).fetchall()
