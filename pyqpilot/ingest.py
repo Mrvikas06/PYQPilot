@@ -5,6 +5,8 @@ import re
 import sqlite3
 from pathlib import Path
 
+from pypdf import PdfReader
+
 from pyqpilot.db import insert_paper
 
 MAX_UPLOAD_MB = 25
@@ -74,3 +76,22 @@ def save_uploaded_paper(
         exam_session=exam_session,
     )
     return paper_id, target_path, created
+
+
+def extract_pdf_text(pdf_path: Path) -> list[str]:
+    """Extract embedded text from each page of a PDF."""
+    reader = PdfReader(str(pdf_path))
+    pages: list[str] = []
+    for page in reader.pages:
+        text = (page.extract_text() or "").strip()
+        pages.append(text)
+    return pages
+
+
+def needs_ocr(pages_text: list[str], min_chars_per_page: int = 40) -> bool:
+    """Return True if embedded text is too sparse and OCR is needed."""
+    if not pages_text:
+        return True
+    total_chars = sum(len(page.strip()) for page in pages_text)
+    avg_chars = total_chars / len(pages_text)
+    return avg_chars < min_chars_per_page

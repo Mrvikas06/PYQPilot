@@ -164,3 +164,22 @@ def list_papers(conn: sqlite3.Connection, subject_id: int | None = None) -> list
         ORDER BY COALESCE(year, 0) DESC, id DESC
         """
     ).fetchall()
+
+
+def update_paper_text(
+    conn: sqlite3.Connection,
+    paper_id: int,
+    raw_text: str,
+    ocr_used: bool,
+    status: str = "extracted",
+) -> None:
+    """Persist extracted paper text and processing status."""
+    conn.execute(
+        """
+        UPDATE papers
+        SET raw_text = ?, ocr_used = ?, status = ?
+        WHERE id = ?
+        """,
+        (raw_text, int(ocr_used), status, paper_id),
+    )
+    conn.commit()
