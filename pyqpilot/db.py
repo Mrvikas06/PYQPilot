@@ -183,3 +183,48 @@ def update_paper_text(
         (raw_text, int(ocr_used), status, paper_id),
     )
     conn.commit()
+
+
+def insert_questions(
+    conn: sqlite3.Connection,
+    paper_id: int,
+    questions: list[dict[str, object]],
+    reviewed: bool = False,
+) -> int:
+    """Insert extracted questions for a paper and return count inserted."""
+    rows = [
+        (
+            paper_id,
+            str(q.get("question_number", "")),
+            str(q.get("question_text", "")),
+            float(q.get("marks", 0) or 0),
+            q.get("year"),
+            str(q.get("question_type", "unknown")),
+            int(reviewed),
+        )
+        for q in questions
+    ]
+    conn.executemany(
+        """
+        INSERT INTO questions (
+            paper_id, question_number, question_text, marks, year, question_type, is_reviewed
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        rows,
+    )
+    conn.commit()
+    return len(rows)
+
+
+def list_questions_for_paper(conn: sqlite3.Connection, paper_id: int) -> list[sqlite3.Row]:
+    """Return all questions belonging to a paper."""
+    return conn.execute(
+        """
+        SELECT id, question_number, question_text, marks, year, question_type, is_reviewed
+        FROM questions
+        WHERE paper_id = ?
+        ORDER BY id
+        """,
+        (paper_id,),
+    ).fetchall()

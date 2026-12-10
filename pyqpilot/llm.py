@@ -39,7 +39,7 @@ def check_ollama_health(settings: Settings | None = None) -> tuple[bool, str]:
     """Check whether Ollama is reachable and the configured model is available."""
     cfg = settings or load_settings()
     try:
-        resp = requests.get(f"{cfg.ollama_base_url}/api/tags", timeout=5)
+        resp = requests.get(f"{cfg.ollama_base_url}/api/tags", timeout=1.5)
         resp.raise_for_status()
         data = resp.json()
     except requests.RequestException as exc:
