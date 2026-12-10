@@ -304,3 +304,42 @@ def list_topics_for_subject(conn: sqlite3.Connection, subject_id: int) -> list[s
         """,
         (subject_id,),
     ).fetchall()
+
+
+def list_subject_questions(conn: sqlite3.Connection, subject_id: int) -> list[sqlite3.Row]:
+    """Return all questions for a subject with paper year and topic name."""
+    return conn.execute(
+        """
+        SELECT
+            q.id,
+            q.paper_id,
+            q.topic_id,
+            q.question_number,
+            q.question_text,
+            q.marks,
+            COALESCE(q.year, p.year) AS year,
+            q.question_type,
+            q.is_reviewed,
+            p.file_name,
+            t.name AS topic_name,
+            u.unit_number,
+            u.title AS unit_title
+        FROM questions q
+        JOIN papers p ON p.id = q.paper_id
+        LEFT JOIN topics t ON t.id = q.topic_id
+        LEFT JOIN units u ON u.id = t.unit_id
+        WHERE p.subject_id = ?
+        ORDER BY COALESCE(q.year, p.year, 0) DESC, q.id
+        """,
+        (subject_id,),
+    ).fetchall()
+
+
+def update_question_topic(
+    conn: sqlite3.Connection,
+    question_id: int,
+    topic_id: int | None,
+) -> None:
+    """Assign or clear a topic_id on a question."""
+    conn.execute("UPDATE questions SET topic_id = ? WHERE id = ?", (topic_id, question_id))
+    conn.commit()

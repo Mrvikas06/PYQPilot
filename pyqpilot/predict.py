@@ -1,11 +1,14 @@
 """Syllabus parsing, topic matching, scoring, and backtesting for PYQPilot."""
 
 import re
+import sqlite3
 from io import BytesIO
 from pathlib import Path
 from typing import Any
 
 from pypdf import PdfReader
+
+from pyqpilot.db import list_subject_questions, list_topics_for_subject, update_question_topic
 
 
 def load_syllabus_text(filename: str, data: bytes) -> str:
@@ -90,3 +93,78 @@ def parse_syllabus(text: str) -> list[dict[str, Any]]:
                 current["topics"].append(topic)
 
     return [u for u in units if u["topics"] or u["title"]]
+
+
+_STOPWORDS = {
+    "the",
+    "and",
+    "for",
+    "with",
+    "explain",
+    "define",
+    "what",
+    "are",
+    "how",
+    "why",
+    "write",
+    "short",
+    "note",
+    "notes",
+    "describe",
+    "compare",
+    "between",
+    "difference",
+    "briefly",
+}
+
+
+def _tokenize(text: str) -> set[str]:
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    return {w for w in words if len(w) >= 2 and w not in _STOPWORDS}
+
+
+def match_question_to_topic(
+    question_text: str,
+    topics: list[dict[str, Any]],
+) -> int | None:
+    """Return the best matching topic id for a question, or None if no match."""
+    q_lower = question_text.lower()
+    q_tokens = _tokenize(question_text)
+    if not q_tokens:
+        return None
+
+    best_id: int | None = None
+    best_score = 0.0
+    for topic in topics:
+        t_name = str(topic["name"]).strip()
+        if not t_name:
+            continue
+        t_lower = t_name.lower()
+        t_tokens = _tokenize(t_name)
+        if not t_tokens:
+            continue
+
+        # Exact phrase match gets a strong boost over simple word overlap.
+        overlap = len(q_tokens & t_tokens) / len(t_tokens)
+        score = overlap + (1.0 if t_lower in q_lower else 0.0)
+        if overlap >= 0.4 and score > best_score:
+            best_score = score
+            best_id = int(topic["id"])
+    return best_id
+
+
+def match_subject_questions(conn: sqlite3.Connection, subject_id: int) -> int:
+    """Auto-match unmatched questions for a subject to syllabus topics."""
+    topics = [dict(row) for row in list_topics_for_subject(conn, subject_id)]
+    if not topics:
+        return 0
+
+    matched = 0
+    for row in list_subject_questions(conn, subject_id):
+        if row["topic_id"] is not None:
+            continue
+        topic_id = match_question_to_topic(str(row["question_text"]), topics)
+        if topic_id is not None:
+            update_question_topic(conn, int(row["id"]), topic_id)
+            matched += 1
+    return matched
