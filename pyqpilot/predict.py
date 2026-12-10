@@ -219,3 +219,16 @@ def find_repeated_questions(
             used.add(idx)
             groups.append(group)
     return groups
+
+
+def count_topic_frequency(
+    questions: list[dict[str, Any]],
+    topics: list[dict[str, Any]],
+) -> dict[int, int]:
+    """Count how many past questions map to each syllabus topic id."""
+    counts = {int(t["id"]): 0 for t in topics}
+    for q in questions:
+        tid = q.get("topic_id")
+        if tid is not None and int(tid) in counts:
+            counts[int(tid)] += 1
+    return counts
