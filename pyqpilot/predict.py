@@ -388,3 +388,30 @@ def rank_topics(
 
     ranked.sort(key=lambda item: (-item["score"], -item["frequency"], item["unit_number"]))
     return ranked
+
+
+def check_data_sufficiency(
+    questions: list[dict[str, Any]],
+    paper_count: int,
+    min_papers: int = 3,
+    min_matched_ratio: float = 0.5,
+) -> list[str]:
+    """Return warning messages when data is too thin for reliable topic ranking."""
+    warnings: list[str] = []
+    if paper_count < min_papers:
+        warnings.append(
+            f"Thin data: only {paper_count} paper(s) uploaded. Upload at least {min_papers} "
+            "papers for steadier rankings."
+        )
+    if not questions:
+        warnings.append("No questions extracted yet for this subject.")
+        return warnings
+
+    matched = sum(1 for q in questions if q.get("topic_id") is not None)
+    ratio = matched / len(questions)
+    if ratio < min_matched_ratio:
+        warnings.append(
+            f"Only {matched}/{len(questions)} questions are matched to syllabus topics. "
+            "Review topic matches for better accuracy."
+        )
+    return warnings

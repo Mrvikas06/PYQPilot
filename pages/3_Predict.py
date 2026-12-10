@@ -7,12 +7,14 @@ from pyqpilot.config import load_settings
 from pyqpilot.db import (
     get_connection,
     init_db,
+    list_papers,
     list_subject_questions,
     list_subjects,
     list_topics_for_subject,
     save_syllabus_units,
 )
 from pyqpilot.predict import (
+    check_data_sufficiency,
     load_syllabus_text,
     match_subject_questions,
     parse_syllabus,
@@ -63,6 +65,10 @@ def main() -> None:
 
     topics = [dict(r) for r in list_topics_for_subject(conn, subject_id)]
     questions = [dict(r) for r in list_subject_questions(conn, subject_id)]
+    papers = list_papers(conn, subject_id)
+
+    for msg in check_data_sufficiency(questions, paper_count=len(papers)):
+        st.warning(msg)
 
     if not topics:
         st.info("Load a syllabus above to see ranked topics.")
