@@ -158,3 +158,33 @@ def split_paper_questions(
     if isinstance(parsed, list):
         return [item for item in parsed if isinstance(item, dict)]
     return []
+
+
+def tag_question_details(
+    questions: list[dict[str, Any]],
+    paper_year: int | None = None,
+) -> list[dict[str, Any]]:
+    """Fill missing year, marks, and question_type tags on extracted questions."""
+    tagged: list[dict[str, Any]] = []
+    for index, raw in enumerate(questions, start=1):
+        item = dict(raw)
+        item["question_number"] = str(item.get("question_number") or index).strip()
+        item["question_text"] = str(item.get("question_text") or "").strip()
+
+        raw_marks = item.get("marks", 0)
+        try:
+            marks = float(raw_marks) if raw_marks is not None else 0.0
+        except (TypeError, ValueError):
+            marks = 0.0
+        item["marks"] = max(0.0, marks)
+
+        q_year = item.get("year") or paper_year
+        item["year"] = int(q_year) if q_year is not None else None
+
+        q_type = str(item.get("question_type") or "unknown").strip().lower()
+        if q_type == "unknown" and marks > 0:
+            # Standard university papers use <=4 marks for short and >=5 for long answers.
+            q_type = "short" if marks <= 4 else "long"
+        item["question_type"] = q_type
+        tagged.append(item)
+    return tagged
