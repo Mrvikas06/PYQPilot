@@ -1,6 +1,7 @@
 """Tests for syllabus parsing, topic matching, scoring, and backtesting."""
 
 from pyqpilot.predict import (
+    count_topic_frequency,
     find_repeated_questions,
     load_syllabus_text,
     match_question_to_topic,
@@ -54,3 +55,16 @@ def test_find_repeated_questions_groups_near_duplicates() -> None:
 
     assert len(groups) == 1
     assert [item["id"] for item in groups[0]] == [1, 3]
+
+
+def test_count_topic_frequency_includes_zero_hit_topics() -> None:
+    """Every syllabus topic appears in frequency counts, even with zero questions."""
+    topics = [{"id": 1, "name": "OSI"}, {"id": 2, "name": "ARP"}]
+    questions = [
+        {"id": 10, "topic_id": 1},
+        {"id": 11, "topic_id": 1},
+        {"id": 12, "topic_id": None},
+    ]
+    counts = count_topic_frequency(questions, topics)
+
+    assert counts == {1: 2, 2: 0}
