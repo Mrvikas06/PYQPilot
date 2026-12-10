@@ -188,3 +188,39 @@ def tag_question_details(
         item["question_type"] = q_type
         tagged.append(item)
     return tagged
+
+
+VALID_QUESTION_TYPES = {"short", "long", "mcq", "numerical", "unknown"}
+
+
+def validate_extracted_questions(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Validate and sanitize model-extracted question records before saving."""
+    validated: list[dict[str, Any]] = []
+    for item in questions:
+        text = str(item.get("question_text") or "").strip()
+        if len(text) < 5:
+            continue
+
+        try:
+            marks = float(item.get("marks", 0))
+        except (TypeError, ValueError):
+            marks = 0.0
+        marks = max(0.0, min(100.0, marks))
+
+        q_type = str(item.get("question_type") or "unknown").strip().lower()
+        if q_type not in VALID_QUESTION_TYPES:
+            q_type = "unknown"
+
+        year_val = item.get("year")
+        year = int(year_val) if isinstance(year_val, int) and 2000 <= year_val <= 2035 else None
+
+        validated.append(
+            {
+                "question_number": str(item.get("question_number") or "").strip(),
+                "question_text": text,
+                "marks": marks,
+                "year": year,
+                "question_type": q_type,
+            }
+        )
+    return validated

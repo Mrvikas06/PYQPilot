@@ -9,6 +9,8 @@ from pyqpilot.ingest import (
     needs_ocr,
     save_uploaded_paper,
     split_paper_questions,
+    tag_question_details,
+    validate_extracted_questions,
     validate_pdf_upload,
 )
 
@@ -75,3 +77,24 @@ def test_split_paper_questions_parses_mocked_model_json() -> None:
     assert len(questions) == 2
     assert questions[0]["question_number"] == "1(a)"
     assert questions[1]["question_type"] == "short"
+
+
+def test_validate_extracted_questions_filters_invalid_model_output() -> None:
+    """Drop empty items, clamp marks, and normalize unknown question types."""
+    raw = [
+        {"question_number": "1", "question_text": "ok", "marks": 5, "question_type": "short"},
+        {
+            "question_number": "2",
+            "question_text": "Explain sliding window protocol.",
+            "marks": 999,
+            "question_type": "essay",
+            "year": 2024,
+        },
+    ]
+    tagged = tag_question_details(raw, paper_year=2024)
+    checked = validate_extracted_questions(tagged)
+
+    assert len(checked) == 1
+    assert checked[0]["marks"] == 100.0
+    assert checked[0]["question_type"] == "unknown"
+    assert checked[0]["year"] == 2024
