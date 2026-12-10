@@ -19,6 +19,7 @@ from pyqpilot.predict import (
     match_subject_questions,
     parse_syllabus,
     rank_topics,
+    run_backtest,
 )
 
 
@@ -123,6 +124,29 @@ def main() -> None:
         with st.expander(f"Skipped / Unseen Syllabus Topics ({len(skipped)})"):
             for item in skipped:
                 st.write(f"- Unit {item['unit_number']}: {item['topic_name']}")
+
+    st.subheader("Backtest on Hidden Latest Paper")
+    top_k = st.slider("Top-K Topics Evaluated", min_value=1, max_value=15, value=5)
+    bt = run_backtest(questions, topics, top_k=top_k)
+    if bt["actual_count"] == 0:
+        st.info("Need at least 2 distinct exam years with matched topics to run backtest.")
+    else:
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Hidden Year", str(bt["latest_year"]))
+        c2.metric(
+            "PYQPilot Hit Rate",
+            f"{bt['model_hit_rate'] * 100:.0f}%",
+            delta=f"{bt['model_hits']}/{min(top_k, bt['actual_count'])} hits",
+        )
+        c3.metric(
+            "Frequency Baseline",
+            f"{bt['baseline_hit_rate'] * 100:.0f}%",
+            delta=f"{bt['baseline_hits']}/{min(top_k, bt['actual_count'])} hits",
+        )
+        if bt["beats_baseline"]:
+            st.success("PYQPilot ranking beat the plain frequency baseline on the hidden paper.")
+        else:
+            st.info("PYQPilot matched or trailed the plain frequency baseline on this dataset.")
 
     conn.close()
 
