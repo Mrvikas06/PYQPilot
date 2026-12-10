@@ -7,6 +7,7 @@ from pyqpilot.predict import (
     load_syllabus_text,
     match_question_to_topic,
     parse_syllabus,
+    rank_topics,
 )
 
 
@@ -82,3 +83,23 @@ def test_compute_recency_scores_prefers_recent_appearances() -> None:
 
     assert scores[2] == 1.0
     assert scores[1] < scores[2]
+
+
+def test_rank_topics_combines_signals_and_keeps_all_topics() -> None:
+    """All syllabus topics are ranked with evidence and zero-hit topics at bottom."""
+    topics = [
+        {"id": 1, "name": "Routing", "unit_number": 3, "unit_title": "Network"},
+        {"id": 2, "name": "CRC", "unit_number": 2, "unit_title": "Data Link"},
+        {"id": 3, "name": "Unused", "unit_number": 1, "unit_title": "Intro"},
+    ]
+    questions = [
+        {"id": 10, "topic_id": 1, "year": 2024, "marks": 10, "question_text": "Explain routing."},
+        {"id": 11, "topic_id": 1, "year": 2023, "marks": 10, "question_text": "OSPF routing."},
+        {"id": 12, "topic_id": 2, "year": 2021, "marks": 2, "question_text": "Define CRC."},
+    ]
+    ranked = rank_topics(questions, topics)
+
+    assert [r["topic_id"] for r in ranked] == [1, 2, 3]
+    assert ranked[0]["frequency"] == 2
+    assert len(ranked[0]["evidence"]) == 2
+    assert ranked[2]["frequency"] == 0
