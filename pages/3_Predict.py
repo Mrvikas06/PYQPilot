@@ -86,6 +86,23 @@ def main() -> None:
     ]
     st.dataframe(pd.DataFrame(table_rows), use_container_width=True)
 
+    st.subheader("Topic Evidence")
+    for item in ranked:
+        if not item["evidence"]:
+            continue
+        label = (
+            f"Unit {item['unit_number']}: {item['topic_name']} "
+            f"(Score: {item['score']:.2f}, Hits: {item['frequency']})"
+        )
+        with st.expander(label):
+            for q in item["evidence"]:
+                year_label = q.get("year") or "Unknown"
+                marks_label = q.get("marks") or 0
+                st.markdown(
+                    f"- **{year_label} | {marks_label} marks | Q{q.get('question_number', '')}:** "
+                    f"{q.get('question_text', '')}"
+                )
+
     conn.close()
 
 
