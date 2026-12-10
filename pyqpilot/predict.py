@@ -232,3 +232,30 @@ def count_topic_frequency(
         if tid is not None and int(tid) in counts:
             counts[int(tid)] += 1
     return counts
+
+
+def compute_recency_scores(
+    questions: list[dict[str, Any]],
+    topics: list[dict[str, Any]],
+    latest_year: int | None = None,
+    decay: float = 0.7,
+) -> dict[int, float]:
+    """Score topics higher when they appeared in more recent exam years."""
+    scores = {int(t["id"]): 0.0 for t in topics}
+    years = [int(q["year"]) for q in questions if q.get("year") is not None]
+    ref_year = latest_year if latest_year is not None else (max(years) if years else None)
+    if ref_year is None:
+        return scores
+
+    for q in questions:
+        tid = q.get("topic_id")
+        q_year = q.get("year")
+        if tid is None or q_year is None or int(tid) not in scores:
+            continue
+        age = max(0, ref_year - int(q_year))
+        scores[int(tid)] += decay**age
+
+    max_score = max(scores.values(), default=0.0)
+    if max_score > 0:
+        return {tid: val / max_score for tid, val in scores.items()}
+    return scores
