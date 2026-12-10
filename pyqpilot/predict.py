@@ -100,6 +100,13 @@ _STOPWORDS = {
     "and",
     "for",
     "with",
+    "in",
+    "of",
+    "to",
+    "on",
+    "an",
+    "is",
+    "detail",
     "explain",
     "define",
     "what",
@@ -177,3 +184,38 @@ def get_unmatched_questions(conn: sqlite3.Connection, subject_id: int) -> list[d
         for row in list_subject_questions(conn, subject_id)
         if row["topic_id"] is None
     ]
+
+
+def _question_similarity(text_a: str, text_b: str) -> float:
+    tokens_a = _tokenize(text_a)
+    tokens_b = _tokenize(text_b)
+    if not tokens_a or not tokens_b:
+        return 0.0
+    union = tokens_a | tokens_b
+    return len(tokens_a & tokens_b) / len(union)
+
+
+def find_repeated_questions(
+    questions: list[dict[str, Any]],
+    threshold: float = 0.65,
+) -> list[list[dict[str, Any]]]:
+    """Group near-duplicate questions appearing across papers."""
+    groups: list[list[dict[str, Any]]] = []
+    used: set[int] = set()
+
+    for idx, q in enumerate(questions):
+        if idx in used:
+            continue
+        group = [q]
+        text_a = str(q.get("question_text", ""))
+        for other_idx in range(idx + 1, len(questions)):
+            if other_idx in used:
+                continue
+            text_b = str(questions[other_idx].get("question_text", ""))
+            if _question_similarity(text_a, text_b) >= threshold:
+                group.append(questions[other_idx])
+                used.add(other_idx)
+        if len(group) > 1:
+            used.add(idx)
+            groups.append(group)
+    return groups
