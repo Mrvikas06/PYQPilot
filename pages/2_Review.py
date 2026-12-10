@@ -4,7 +4,14 @@ import pandas as pd
 import streamlit as st
 
 from pyqpilot.config import load_settings
-from pyqpilot.db import get_connection, init_db, list_papers, list_questions_for_paper
+from pyqpilot.db import (
+    get_connection,
+    init_db,
+    list_papers,
+    list_questions_for_paper,
+    replace_reviewed_questions,
+)
+from pyqpilot.ingest import validate_extracted_questions
 
 
 def main() -> None:
@@ -40,7 +47,7 @@ def main() -> None:
     df = pd.DataFrame(rows)[
         ["question_number", "question_text", "marks", "year", "question_type"]
     ]
-    st.data_editor(
+    edited_df = st.data_editor(
         df,
         num_rows="dynamic",
         use_container_width=True,
@@ -55,6 +62,18 @@ def main() -> None:
         },
         key=f"editor_{paper_id}",
     )
+
+    if st.button("Save Reviewed Questions", type="primary"):
+        records = edited_df.fillna("").to_dict(orient="records")
+        for rec in records:
+            if rec.get("year") == "":
+                rec["year"] = None
+            elif rec.get("year") is not None:
+                rec["year"] = int(rec["year"])
+        cleaned = validate_extracted_questions(records)
+        saved_count = replace_reviewed_questions(conn, paper_id, cleaned)
+        st.success(f"Saved {saved_count} reviewed questions for paper #{paper_id}.")
+
     conn.close()
 
 

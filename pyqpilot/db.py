@@ -228,3 +228,16 @@ def list_questions_for_paper(conn: sqlite3.Connection, paper_id: int) -> list[sq
         """,
         (paper_id,),
     ).fetchall()
+
+
+def replace_reviewed_questions(
+    conn: sqlite3.Connection,
+    paper_id: int,
+    questions: list[dict[str, object]],
+) -> int:
+    """Replace a paper's questions with reviewed rows and mark paper reviewed."""
+    conn.execute("DELETE FROM questions WHERE paper_id = ?", (paper_id,))
+    count = insert_questions(conn, paper_id, questions, reviewed=True)
+    conn.execute("UPDATE papers SET status = 'reviewed' WHERE id = ?", (paper_id,))
+    conn.commit()
+    return count

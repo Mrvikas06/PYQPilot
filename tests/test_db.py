@@ -5,7 +5,17 @@ from pathlib import Path
 
 import pytest
 
-from pyqpilot.db import ensure_subject, get_connection, init_db, list_subjects
+from pyqpilot.db import (
+    ensure_subject,
+    get_connection,
+    init_db,
+    insert_paper,
+    insert_questions,
+    list_papers,
+    list_questions_for_paper,
+    list_subjects,
+    replace_reviewed_questions,
+)
 
 
 def test_init_db_creates_expected_tables(tmp_path: Path) -> None:
@@ -45,3 +55,39 @@ def test_foreign_keys_are_enforced(tmp_path: Path) -> None:
             (999, "Explain OSI model layers."),
         )
     conn.close()
+
+
+def test_replace_reviewed_questions_updates_paper_status(tmp_path: Path) -> None:
+    """Saving reviewed questions replaces drafts and marks paper reviewed."""
+    conn = get_connection(tmp_path / "test.db")
+    init_db(conn)
+    sid = ensure_subject(conn, "CN", "Computer Networks", "Gurugram University", 5)
+    pid, _ = insert_paper(conn, sid, "cn_2024.pdf", "data/cn_2024.pdf", "abc123", year=2024)
+    insert_questions(
+        conn,
+        pid,
+        [{"question_number": "1", "question_text": "Draft question", "marks": 5}],
+        reviewed=False,
+    )
+
+    saved = replace_reviewed_questions(
+        conn,
+        pid,
+        [
+            {
+                "question_number": "1(a)",
+                "question_text": "Explain TCP congestion control.",
+                "marks": 7.5,
+                "year": 2024,
+                "question_type": "long",
+            }
+        ],
+    )
+    questions = list_questions_for_paper(conn, pid)
+    papers = list_papers(conn, sid)
+    conn.close()
+
+    assert saved == 1
+    assert len(questions) == 1
+    assert questions[0]["is_reviewed"] == 1
+    assert papers[0]["status"] == "reviewed"
