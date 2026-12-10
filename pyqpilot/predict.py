@@ -415,3 +415,17 @@ def check_data_sufficiency(
             "Review topic matches for better accuracy."
         )
     return warnings
+
+
+def split_latest_paper(
+    questions: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int | None]:
+    """Hold out the latest exam year's questions for backtesting."""
+    years = [int(q["year"]) for q in questions if q.get("year") is not None]
+    if len(set(years)) < 2:
+        return questions, [], (max(years) if years else None)
+
+    latest_year = max(years)
+    train = [q for q in questions if q.get("year") != latest_year]
+    hidden = [q for q in questions if q.get("year") == latest_year]
+    return train, hidden, latest_year
