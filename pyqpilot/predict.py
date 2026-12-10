@@ -429,3 +429,45 @@ def split_latest_paper(
     train = [q for q in questions if q.get("year") != latest_year]
     hidden = [q for q in questions if q.get("year") == latest_year]
     return train, hidden, latest_year
+
+
+def _hit_rate_for_order(
+    predicted_ids: list[int],
+    actual_ids: set[int],
+    top_k: int,
+) -> tuple[int, float]:
+    if not actual_ids or top_k <= 0:
+        return 0, 0.0
+    top_slice = predicted_ids[:top_k]
+    hits = sum(1 for tid in top_slice if tid in actual_ids)
+    denom = min(top_k, len(actual_ids))
+    return hits, round(hits / denom, 3)
+
+
+def run_backtest(
+    questions: list[dict[str, Any]],
+    topics: list[dict[str, Any]],
+    top_k: int = 5,
+) -> dict[str, Any]:
+    """Evaluate topic ranking by holding out the latest exam year."""
+    train, hidden, latest_year = split_latest_paper(questions)
+    actual_ids = {int(q["topic_id"]) for q in hidden if q.get("topic_id") is not None}
+    if not hidden or not actual_ids:
+        return {
+            "latest_year": latest_year,
+            "actual_count": 0,
+            "model_hits": 0,
+            "model_hit_rate": 0.0,
+            "top_k": top_k,
+        }
+
+    ranked = rank_topics(train, topics)
+    predicted_ids = [int(item["topic_id"]) for item in ranked]
+    hits, hit_rate = _hit_rate_for_order(predicted_ids, actual_ids, top_k)
+    return {
+        "latest_year": latest_year,
+        "actual_count": len(actual_ids),
+        "model_hits": hits,
+        "model_hit_rate": hit_rate,
+        "top_k": top_k,
+    }
