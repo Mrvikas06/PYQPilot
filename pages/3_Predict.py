@@ -112,6 +112,12 @@ def main() -> None:
                     f"{q.get('question_text', '')}"
                 )
 
+    skipped = [item for item in visible_ranked if item["frequency"] == 0]
+    if skipped:
+        with st.expander(f"Skipped / Unseen Syllabus Topics ({len(skipped)})"):
+            for item in skipped:
+                st.write(f"- Unit {item['unit_number']}: {item['topic_name']}")
+
     conn.close()
 
 
