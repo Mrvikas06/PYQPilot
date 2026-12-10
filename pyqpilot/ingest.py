@@ -1,15 +1,19 @@
 """PDF upload validation, storage, text extraction, OCR, and question parsing."""
 
 import hashlib
+import json
 import re
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 import pypdfium2 as pdfium
 import pytesseract
 from pypdf import PdfReader
 
+from pyqpilot.config import Settings
 from pyqpilot.db import insert_paper
+from pyqpilot.llm import generate_text
 
 MAX_UPLOAD_MB = 25
 
@@ -128,3 +132,29 @@ def read_paper_text(pdf_path: Path) -> tuple[str, bool]:
 
     ocr_pages = ocr_pdf_pages(pdf_path)
     return "\n\n".join(ocr_pages).strip(), True
+
+
+def split_paper_questions(
+    raw_text: str,
+    settings: Settings | None = None,
+) -> list[dict[str, Any]]:
+    """Use local Ollama to split raw exam paper text into question dicts."""
+    cleaned = raw_text.strip()
+    if not cleaned:
+        return []
+
+    system = (
+        "You extract exam questions from B.Tech university question papers. "
+        "Return ONLY valid JSON: a JSON object with a single key 'questions' "
+        "containing a list of objects with keys: "
+        "question_number (string), question_text (string), marks (number), "
+        "question_type (one of 'short', 'long', 'mcq', 'numerical', 'unknown')."
+    )
+    prompt = f"Split this exam paper into individual questions:\n\n{cleaned[:12000]}"
+    raw_json = generate_text(prompt=prompt, system=system, json_mode=True, settings=settings)
+    parsed = json.loads(raw_json)
+    if isinstance(parsed, dict) and isinstance(parsed.get("questions"), list):
+        return [item for item in parsed["questions"] if isinstance(item, dict)]
+    if isinstance(parsed, list):
+        return [item for item in parsed if isinstance(item, dict)]
+    return []
