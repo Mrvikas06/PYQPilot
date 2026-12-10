@@ -70,6 +70,15 @@ def main() -> None:
         return
 
     ranked = rank_topics(questions, topics)
+    unit_numbers = sorted({int(r["unit_number"]) for r in ranked})
+    unit_choices = ["All Units"] + [f"Unit {num}" for num in unit_numbers]
+    selected_unit = st.selectbox("Filter by Unit", options=unit_choices)
+    if selected_unit != "All Units":
+        target_unit = int(selected_unit.replace("Unit ", ""))
+        visible_ranked = [r for r in ranked if int(r["unit_number"]) == target_unit]
+    else:
+        visible_ranked = ranked
+
     st.subheader("Ranked Topics")
     table_rows = [
         {
@@ -82,12 +91,12 @@ def main() -> None:
             "Gap": r["gap_score"],
             "Syllabus": r["syllabus_score"],
         }
-        for r in ranked
+        for r in visible_ranked
     ]
     st.dataframe(pd.DataFrame(table_rows), use_container_width=True)
 
     st.subheader("Topic Evidence")
-    for item in ranked:
+    for item in visible_ranked:
         if not item["evidence"]:
             continue
         label = (
