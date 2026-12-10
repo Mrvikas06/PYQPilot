@@ -1,6 +1,7 @@
 """Tests for syllabus parsing, topic matching, scoring, and backtesting."""
 
 from pyqpilot.predict import (
+    compute_recency_scores,
     count_topic_frequency,
     find_repeated_questions,
     load_syllabus_text,
@@ -68,3 +69,16 @@ def test_count_topic_frequency_includes_zero_hit_topics() -> None:
     counts = count_topic_frequency(questions, topics)
 
     assert counts == {1: 2, 2: 0}
+
+
+def test_compute_recency_scores_prefers_recent_appearances() -> None:
+    """Topic asked in 2024 outscores topic asked only in 2020."""
+    topics = [{"id": 1, "name": "Old Topic"}, {"id": 2, "name": "Recent Topic"}]
+    questions = [
+        {"id": 1, "topic_id": 1, "year": 2020},
+        {"id": 2, "topic_id": 2, "year": 2024},
+    ]
+    scores = compute_recency_scores(questions, topics)
+
+    assert scores[2] == 1.0
+    assert scores[1] < scores[2]
