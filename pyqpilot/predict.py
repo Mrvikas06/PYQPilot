@@ -259,3 +259,21 @@ def compute_recency_scores(
     if max_score > 0:
         return {tid: val / max_score for tid, val in scores.items()}
     return scores
+
+
+def compute_marks_scores(
+    questions: list[dict[str, Any]],
+    topics: list[dict[str, Any]],
+) -> dict[int, float]:
+    """Score topics by total marks carried in past papers, normalized to 0..1."""
+    totals = {int(t["id"]): 0.0 for t in topics}
+    for q in questions:
+        tid = q.get("topic_id")
+        if tid is None or int(tid) not in totals:
+            continue
+        totals[int(tid)] += float(q.get("marks", 0) or 0)
+
+    max_marks = max(totals.values(), default=0.0)
+    if max_marks > 0:
+        return {tid: val / max_marks for tid, val in totals.items()}
+    return totals
