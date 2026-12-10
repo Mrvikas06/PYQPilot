@@ -277,3 +277,34 @@ def compute_marks_scores(
     if max_marks > 0:
         return {tid: val / max_marks for tid, val in totals.items()}
     return totals
+
+
+def compute_gap_scores(
+    questions: list[dict[str, Any]],
+    topics: list[dict[str, Any]],
+    latest_year: int | None = None,
+) -> dict[int, float]:
+    """Boost recurring topics that were skipped in the most recent exam(s)."""
+    last_seen: dict[int, int] = {}
+    years = [int(q["year"]) for q in questions if q.get("year") is not None]
+    ref_year = latest_year if latest_year is not None else (max(years) if years else None)
+
+    scores = {int(t["id"]): 0.0 for t in topics}
+    if ref_year is None:
+        return scores
+
+    for q in questions:
+        tid = q.get("topic_id")
+        q_year = q.get("year")
+        if tid is None or q_year is None or int(tid) not in scores:
+            continue
+        t_id = int(tid)
+        y = int(q_year)
+        if t_id not in last_seen or y > last_seen[t_id]:
+            last_seen[t_id] = y
+
+    for t_id, seen_year in last_seen.items():
+        gap = max(0, ref_year - seen_year)
+        # Topics skipped for 1-3 years get a bounded overdue boost.
+        scores[t_id] = min(1.0, gap / 3.0)
+    return scores
