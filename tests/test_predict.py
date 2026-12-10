@@ -103,3 +103,19 @@ def test_rank_topics_combines_signals_and_keeps_all_topics() -> None:
     assert ranked[0]["frequency"] == 2
     assert len(ranked[0]["evidence"]) == 2
     assert ranked[2]["frequency"] == 0
+
+
+def test_rank_topics_handles_missing_years() -> None:
+    """Ranking still succeeds when all or some questions are missing year tags."""
+    topics = [
+        {"id": 1, "name": "TCP", "unit_number": 4},
+        {"id": 2, "name": "UDP", "unit_number": 4},
+    ]
+    questions = [
+        {"id": 1, "topic_id": 1, "year": None, "marks": 10, "question_text": "Explain TCP."},
+        {"id": 2, "topic_id": 2, "year": None, "marks": 2, "question_text": "Define UDP."},
+    ]
+    ranked = rank_topics(questions, topics)
+
+    assert [r["topic_id"] for r in ranked] == [1, 2]
+    assert ranked[0]["recency_score"] == 0.0

@@ -250,7 +250,11 @@ def compute_recency_scores(
     for q in questions:
         tid = q.get("topic_id")
         q_year = q.get("year")
-        if tid is None or q_year is None or int(tid) not in scores:
+        if tid is None or int(tid) not in scores:
+            continue
+        if q_year is None:
+            # Questions with unknown year receive a neutral middle weight.
+            scores[int(tid)] += 0.5
             continue
         age = max(0, ref_year - int(q_year))
         scores[int(tid)] += decay**age
