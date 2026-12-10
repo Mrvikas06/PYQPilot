@@ -9,7 +9,9 @@ from pyqpilot.db import (
     init_db,
     list_papers,
     list_questions_for_paper,
+    list_topics_for_subject,
     replace_reviewed_questions,
+    update_question_topic,
 )
 from pyqpilot.ingest import validate_extracted_questions
 
@@ -30,13 +32,13 @@ def main() -> None:
         return
 
     paper_map = {
-        f"#{row['id']} — {row['file_name']} ({row['year'] or 'Unknown'}) [{row['status']}]": int(
-            row["id"]
-        )
+        f"#{row['id']} — {row['file_name']} ({row['year'] or 'Unknown'}) [{row['status']}]": row
         for row in papers
     }
     selected = st.selectbox("Select Paper", options=list(paper_map.keys()))
-    paper_id = paper_map[selected]
+    selected_paper = paper_map[selected]
+    paper_id = int(selected_paper["id"])
+    subject_id = int(selected_paper["subject_id"])
 
     rows = [dict(r) for r in list_questions_for_paper(conn, paper_id)]
     if not rows:
@@ -73,6 +75,31 @@ def main() -> None:
         cleaned = validate_extracted_questions(records)
         saved_count = replace_reviewed_questions(conn, paper_id, cleaned)
         st.success(f"Saved {saved_count} reviewed questions for paper #{paper_id}.")
+
+    topics = list_topics_for_subject(conn, subject_id)
+    if topics:
+        st.subheader("Topic Matches")
+        topic_options: dict[str, int | None] = {"(Unmatched)": None}
+        for t in topics:
+            topic_options[f"Unit {t['unit_number']}: {t['name']}"] = int(t["id"])
+        id_to_label = {val: key for key, val in topic_options.items()}
+
+        refreshed = conn.execute(
+            "SELECT id, question_number, question_text, topic_id FROM questions WHERE paper_id = ?",
+            (paper_id,),
+        ).fetchall()
+        for q_row in refreshed:
+            current_label = id_to_label.get(q_row["topic_id"], "(Unmatched)")
+            prefix = "⚠️ " if q_row["topic_id"] is None else ""
+            chosen = st.selectbox(
+                f"{prefix}Q{q_row['question_number']}: {str(q_row['question_text'])[:90]}",
+                options=list(topic_options.keys()),
+                index=list(topic_options.keys()).index(current_label),
+                key=f"topic_q_{q_row['id']}",
+            )
+            new_topic_id = topic_options[chosen]
+            if new_topic_id != q_row["topic_id"]:
+                update_question_topic(conn, int(q_row["id"]), new_topic_id)
 
     conn.close()
 
