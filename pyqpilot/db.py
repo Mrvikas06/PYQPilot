@@ -48,6 +48,21 @@ def init_db(conn: sqlite3.Connection) -> None:
             syllabus_weight REAL NOT NULL DEFAULT 1.0,
             UNIQUE (unit_id, name)
         );
+
+        CREATE TABLE IF NOT EXISTS papers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+            year INTEGER,
+            exam_session TEXT NOT NULL DEFAULT '',
+            file_name TEXT NOT NULL,
+            file_path TEXT NOT NULL,
+            file_hash TEXT NOT NULL,
+            raw_text TEXT NOT NULL DEFAULT '',
+            ocr_used INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'uploaded',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (subject_id, file_hash)
+        );
         """
     )
     conn.commit()
