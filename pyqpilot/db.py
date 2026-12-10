@@ -16,3 +16,56 @@ def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.execute("PRAGMA journal_mode = WAL;")
     return conn
+
+
+def init_db(conn: sqlite3.Connection) -> None:
+    """Create database tables if they do not exist."""
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS subjects (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT NOT NULL,
+            name TEXT NOT NULL,
+            university TEXT NOT NULL,
+            semester INTEGER NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (university, semester, code)
+        );
+        """
+    )
+    conn.commit()
+
+
+def ensure_subject(
+    conn: sqlite3.Connection,
+    code: str,
+    name: str,
+    university: str,
+    semester: int,
+) -> int:
+    """Insert a subject if missing and return its id."""
+    clean_code = code.strip().upper()
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO subjects (code, name, university, semester)
+        VALUES (?, ?, ?, ?)
+        """,
+        (clean_code, name.strip(), university.strip(), semester),
+    )
+    conn.commit()
+    row = conn.execute(
+        """
+        SELECT id FROM subjects
+        WHERE university = ? AND semester = ? AND code = ?
+        """,
+        (university.strip(), semester, clean_code),
+    ).fetchone()
+    assert row is not None
+    return int(row["id"])
+
+
+def list_subjects(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    """Return all subjects ordered by code."""
+    return conn.execute(
+        "SELECT id, code, name, university, semester FROM subjects ORDER BY code"
+    ).fetchall()
