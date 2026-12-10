@@ -25,3 +25,16 @@ Predictions are probabilities backed by past-paper evidence, never guarantees. A
    ```powershell
    streamlit run app.py
    ```
+
+## Scoring & Backtest Method
+
+Topics are ranked using five normalized signals (0–1):
+
+- **Frequency (`0.30`):** How often the topic appeared in past papers.
+- **Recency (`0.25`):** Exponential decay (`0.7^age`) favoring recent years (missing years get neutral `0.5` weight).
+- **Marks (`0.20`):** Total marks carried by the topic across past papers.
+- **Gap (`0.15`):** Bounded overdue boost (`min(1.0, gap / 3.0)`) for recurring topics skipped in recent years.
+- **Syllabus Weight (`0.10`):** Unit/topic weight from the syllabus.
+
+The **Backtest** holds out the latest exam year, ranks topics using only earlier years, and compares Top-K hit rate against a plain frequency-count baseline.
+
