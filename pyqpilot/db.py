@@ -241,3 +241,66 @@ def replace_reviewed_questions(
     conn.execute("UPDATE papers SET status = 'reviewed' WHERE id = ?", (paper_id,))
     conn.commit()
     return count
+
+
+def save_syllabus_units(
+    conn: sqlite3.Connection,
+    subject_id: int,
+    units: list[dict[str, object]],
+) -> int:
+    """Save parsed syllabus units and topics for a subject; return topic count."""
+    topic_count = 0
+    for unit in units:
+        unit_number = int(unit["unit_number"])
+        title = str(unit["title"]).strip()
+        weight = float(unit.get("weight", 1.0) or 1.0)
+        conn.execute(
+            """
+            INSERT INTO units (subject_id, unit_number, title, weight)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(subject_id, unit_number)
+            DO UPDATE SET title = excluded.title, weight = excluded.weight
+            """,
+            (subject_id, unit_number, title, weight),
+        )
+        unit_row = conn.execute(
+            "SELECT id FROM units WHERE subject_id = ? AND unit_number = ?",
+            (subject_id, unit_number),
+        ).fetchone()
+        assert unit_row is not None
+        unit_id = int(unit_row["id"])
+
+        for topic_name in unit.get("topics", []):  # type: ignore[union-attr]
+            clean_topic = str(topic_name).strip()
+            if not clean_topic:
+                continue
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO topics (unit_id, name, syllabus_weight)
+                VALUES (?, ?, ?)
+                """,
+                (unit_id, clean_topic, weight),
+            )
+            topic_count += 1
+    conn.commit()
+    return topic_count
+
+
+def list_topics_for_subject(conn: sqlite3.Connection, subject_id: int) -> list[sqlite3.Row]:
+    """Return all syllabus topics with unit metadata for a subject."""
+    return conn.execute(
+        """
+        SELECT
+            t.id,
+            t.name,
+            t.syllabus_weight,
+            u.id AS unit_id,
+            u.unit_number,
+            u.title AS unit_title
+        FROM topics t
+        JOIN units u ON u.id = t.unit_id
+        WHERE u.subject_id = ?
+        ORDER BY u.unit_number, t.id
+        """,
+        (subject_id,),
+    ).fetchall()
