@@ -5,6 +5,8 @@ import re
 import sqlite3
 from pathlib import Path
 
+import pypdfium2 as pdfium
+import pytesseract
 from pypdf import PdfReader
 
 from pyqpilot.db import insert_paper
@@ -95,3 +97,34 @@ def needs_ocr(pages_text: list[str], min_chars_per_page: int = 40) -> bool:
     total_chars = sum(len(page.strip()) for page in pages_text)
     avg_chars = total_chars / len(pages_text)
     return avg_chars < min_chars_per_page
+
+
+def ocr_pdf_pages(pdf_path: Path, scale: float = 2.0) -> list[str]:
+    """Render each PDF page and run Tesseract OCR."""
+    doc = pdfium.PdfDocument(str(pdf_path))
+    pages: list[str] = []
+    try:
+        for index in range(len(doc)):
+            page = doc[index]
+            bitmap = page.render(scale=scale)
+            pil_image = bitmap.to_pil()
+            try:
+                text = pytesseract.image_to_string(pil_image)
+            except pytesseract.TesseractNotFoundError as exc:
+                raise RuntimeError(
+                    "Tesseract OCR binary not found. Install Tesseract and add it to PATH."
+                ) from exc
+            pages.append(text.strip())
+    finally:
+        doc.close()
+    return pages
+
+
+def read_paper_text(pdf_path: Path) -> tuple[str, bool]:
+    """Extract paper text using pypdf, falling back to Tesseract OCR for scans."""
+    pages = extract_pdf_text(pdf_path)
+    if not needs_ocr(pages):
+        return "\n\n".join(pages).strip(), False
+
+    ocr_pages = ocr_pdf_pages(pdf_path)
+    return "\n\n".join(ocr_pages).strip(), True
