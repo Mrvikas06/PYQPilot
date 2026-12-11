@@ -29,6 +29,10 @@ def main() -> None:
     settings = load_settings()
     st.set_page_config(page_title="Mock Paper — PYQPilot", page_icon="📝", layout="wide")
     st.title("Mock Paper Builder")
+    st.warning(
+        "Practice only: questions are generated from topic likelihood scores and are not "
+        "guaranteed to appear in the actual exam."
+    )
 
     conn = get_connection(settings.db_path)
     init_db(conn)
@@ -117,6 +121,8 @@ def main() -> None:
 
     active_paper = st.session_state.get("active_mock")
     if active_paper:
+        for warn in active_paper.get("warnings", []):
+            st.caption(f"⚠️ {warn}")
         st.subheader(
             f"{active_paper['subject_name']} — {active_paper['pattern_name']} "
             f"({active_paper['total_marks']} marks, {active_paper['duration_minutes']} mins)"
