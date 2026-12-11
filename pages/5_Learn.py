@@ -3,7 +3,15 @@
 import streamlit as st
 
 from pyqpilot.config import load_settings
-from pyqpilot.db import delete_note, get_connection, init_db, list_notes, list_subjects
+from pyqpilot.db import (
+    delete_note,
+    get_connection,
+    init_db,
+    list_chat_messages,
+    list_notes,
+    list_subjects,
+    save_chat_message,
+)
 from pyqpilot.learn import answer_question, format_tutor_answer, ingest_note, validate_note_upload
 
 
@@ -53,21 +61,18 @@ def main() -> None:
                 delete_note(conn, int(row["id"]))
                 st.rerun()
 
-    history_key = f"chat_history_{subject_id}"
-    if history_key not in st.session_state:
-        st.session_state[history_key] = []
-
-    for msg in st.session_state[history_key]:
-        with st.chat_message(msg["role"]):
+    history = list_chat_messages(conn, subject_id)
+    for msg in history:
+        with st.chat_message(str(msg["role"])):
             if msg.get("notice"):
-                st.warning(msg["notice"])
-            st.markdown(msg["content"])
+                st.warning(str(msg["notice"]))
+            st.markdown(str(msg["content"]))
             if msg.get("citations"):
-                st.caption("Sources: " + ", ".join(msg["citations"]))
+                st.caption("Sources: " + ", ".join(msg["citations"]))  # type: ignore[arg-type]
 
     prompt = st.chat_input("Ask a concept from your notes...")
     if prompt:
-        st.session_state[history_key].append({"role": "user", "content": prompt})
+        save_chat_message(conn, subject_id, "user", prompt)
         with st.chat_message("user"):
             st.write(prompt)
         with st.chat_message("assistant"):
@@ -78,13 +83,13 @@ def main() -> None:
             st.markdown(formatted)
             if res.get("citation_labels"):
                 st.caption("Sources: " + ", ".join(res["citation_labels"]))
-            st.session_state[history_key].append(
-                {
-                    "role": "assistant",
-                    "content": formatted,
-                    "notice": res.get("notice", ""),
-                    "citations": res.get("citation_labels", []),
-                }
+            save_chat_message(
+                conn,
+                subject_id,
+                "assistant",
+                formatted,
+                notice=str(res.get("notice", "")),
+                citations=list(res.get("citation_labels", [])),
             )
 
     conn.close()

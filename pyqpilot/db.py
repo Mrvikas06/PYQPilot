@@ -133,6 +133,16 @@ def init_db(conn: sqlite3.Connection) -> None:
             VALUES ('delete', old.id, old.content);
             INSERT INTO chunks_fts(rowid, content) VALUES (new.id, new.content);
         END;
+
+        CREATE TABLE IF NOT EXISTS chat_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            notice TEXT NOT NULL DEFAULT '',
+            citations_json TEXT NOT NULL DEFAULT '[]',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
         """
     )
     conn.commit()
@@ -571,3 +581,44 @@ def delete_note(conn: sqlite3.Connection, note_id: int) -> None:
     """Delete a note and cascade-remove its chunks and FTS5 entries."""
     conn.execute("DELETE FROM notes WHERE id = ?", (note_id,))
     conn.commit()
+
+
+def save_chat_message(
+    conn: sqlite3.Connection,
+    subject_id: int,
+    role: str,
+    content: str,
+    notice: str = "",
+    citations: list[str] | None = None,
+) -> None:
+    """Persist one tutor chat message in SQLite."""
+    conn.execute(
+        """
+        INSERT INTO chat_messages (subject_id, role, content, notice, citations_json)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (subject_id, role, content, notice, json.dumps(citations or [])),
+    )
+    conn.commit()
+
+
+def list_chat_messages(conn: sqlite3.Connection, subject_id: int) -> list[dict[str, object]]:
+    """Load saved tutor chat messages for a subject in chronological order."""
+    rows = conn.execute(
+        """
+        SELECT role, content, notice, citations_json
+        FROM chat_messages
+        WHERE subject_id = ?
+        ORDER BY id
+        """,
+        (subject_id,),
+    ).fetchall()
+    return [
+        {
+            "role": row["role"],
+            "content": row["content"],
+            "notice": row["notice"],
+            "citations": json.loads(str(row["citations_json"])),
+        }
+        for row in rows
+    ]
