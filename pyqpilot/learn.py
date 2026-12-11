@@ -247,8 +247,23 @@ def answer_question(
         "explanation": parsed["explanation"],
         "example": parsed["example"],
         "citations": hits,
+        "citation_labels": format_citations(hits),
         "used_outside_knowledge": parsed["used_outside_knowledge"] or not hits,
     }
+
+
+def format_citations(chunks: list[dict[str, Any]]) -> list[str]:
+    """Return deduplicated 'file_name — p. N' citation labels in order."""
+    labels: list[str] = []
+    seen: set[tuple[str, int]] = set()
+    for chunk in chunks:
+        name = str(chunk.get("file_name", "note"))
+        page = int(chunk.get("page_number", 1) or 1)
+        key = (name, page)
+        if key not in seen:
+            seen.add(key)
+            labels.append(f"{name} — p. {page}")
+    return labels
 
 
 def format_tutor_answer(result: dict[str, Any]) -> str:
