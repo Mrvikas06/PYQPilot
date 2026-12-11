@@ -173,7 +173,8 @@ def build_tutor_prompt(
     depth_guide = DEPTH_INSTRUCTIONS.get(depth.lower(), DEPTH_INSTRUCTIONS["standard"])
     system = (
         "You are a B.Tech CSE study tutor. Answer using ONLY the provided study notes "
-        "whenever possible. Return ONLY valid JSON with keys: "
+        "whenever possible. Always include a concrete, easy-to-remember example in 'example'. "
+        "Return ONLY valid JSON with keys: "
         "explanation (string), example (string), used_outside_knowledge (boolean). "
         "Set used_outside_knowledge to true if the notes did not cover the question."
     )
@@ -248,3 +249,12 @@ def answer_question(
         "citations": hits,
         "used_outside_knowledge": parsed["used_outside_knowledge"] or not hits,
     }
+
+
+def format_tutor_answer(result: dict[str, Any]) -> str:
+    """Format explanation and simple example into readable Markdown."""
+    parts = [str(result.get("explanation", "")).strip()]
+    example = str(result.get("example", "")).strip()
+    if example:
+        parts.append(f"**Simple Example:**\n{example}")
+    return "\n\n".join(p for p in parts if p)
