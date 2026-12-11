@@ -2,6 +2,7 @@
 
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 
 from pypdf import PdfReader
 
@@ -48,3 +49,35 @@ def extract_note_pages(filename: str, data: bytes) -> list[tuple[int, str]]:
         if text:
             pages.append((idx, text))
     return pages
+
+
+def split_note_chunks(
+    pages: list[tuple[int, str]],
+    chunk_size: int = 800,
+    overlap: int = 120,
+) -> list[dict[str, Any]]:
+    """Split extracted note pages into overlapping chunks with page numbers."""
+    chunks: list[dict[str, Any]] = []
+    step = max(1, chunk_size - overlap)
+    chunk_index = 0
+
+    for page_number, text in pages:
+        cleaned = " ".join(text.split())
+        if not cleaned:
+            continue
+        start = 0
+        while start < len(cleaned):
+            piece = cleaned[start : start + chunk_size].strip()
+            if piece:
+                chunks.append(
+                    {
+                        "page_number": page_number,
+                        "chunk_index": chunk_index,
+                        "content": piece,
+                    }
+                )
+                chunk_index += 1
+            if start + chunk_size >= len(cleaned):
+                break
+            start += step
+    return chunks
