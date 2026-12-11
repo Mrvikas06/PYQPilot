@@ -1,0 +1,42 @@
+"""Tests for mock paper patterns, topic allocation, generation, and export."""
+
+from pyqpilot.mock import PaperPattern, PaperSection, default_paper_pattern
+
+
+def test_default_paper_pattern_is_valid_75_marks() -> None:
+    """Default B.Tech pattern sums to 75 marks and passes validation."""
+    pattern = default_paper_pattern()
+    ok, err = pattern.validate()
+
+    assert ok is True
+    assert err == ""
+    assert pattern.computed_marks() == 75.0
+
+
+def test_pattern_validation_rejects_bad_totals_and_counts() -> None:
+    """Reject mismatched total marks and pool_count < attempt_count."""
+    bad_total = PaperPattern(
+        name="Bad Total",
+        total_marks=100.0,
+        sections=[PaperSection("Sec A", "short", 5, 5, 3.0)],
+    )
+    ok_total, _ = bad_total.validate()
+    assert ok_total is False
+
+    bad_pool = PaperPattern(
+        name="Bad Pool",
+        total_marks=15.0,
+        sections=[PaperSection("Sec A", "short", 5, 3, 3.0)],
+    )
+    ok_pool, _ = bad_pool.validate()
+    assert ok_pool is False
+
+
+def test_pattern_round_trip_serialization() -> None:
+    """Serializing and deserializing a pattern preserves all sections."""
+    original = default_paper_pattern()
+    restored = PaperPattern.from_dict(original.to_dict())
+
+    assert restored.name == original.name
+    assert restored.total_marks == original.total_marks
+    assert len(restored.sections) == len(original.sections)
