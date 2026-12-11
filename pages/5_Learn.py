@@ -39,6 +39,13 @@ def main() -> None:
         clear_chat_messages(conn, subject_id)
         st.rerun()
 
+    depth = st.radio(
+        "Answer Depth",
+        options=["Quick", "Standard", "Deep"],
+        index=1,
+        horizontal=True,
+    )
+
     with st.expander("Upload & Manage Study Notes"):
         note_files = st.file_uploader(
             "Upload notes (.pdf, .txt, .md)",
@@ -81,7 +88,9 @@ def main() -> None:
         with st.chat_message("user"):
             st.write(prompt)
         with st.chat_message("assistant"):
-            res = answer_question(conn, subject_id, prompt, settings=settings)
+            res = answer_question(
+                conn, subject_id, prompt, depth=depth.lower(), settings=settings
+            )
             formatted = format_tutor_answer(res)
             if res.get("notice"):
                 st.warning(res["notice"])
