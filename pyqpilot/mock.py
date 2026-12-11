@@ -278,3 +278,19 @@ def generate_long_questions(
         for slot in slots
         if slot.get("question_type") != "short"
     ]
+
+
+def pair_choice_questions(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Mark internal-choice OR pairs within sections that have choices."""
+    seen_groups: dict[tuple[str, int], int] = {}
+    paired: list[dict[str, Any]] = []
+    for item in questions:
+        copy = dict(item)
+        if copy.get("has_internal_choice") and copy.get("choice_group") is not None:
+            key = (str(copy.get("section_name", "")), int(copy["choice_group"]))
+            seen_groups[key] = seen_groups.get(key, 0) + 1
+            copy["choice_label"] = "Option A" if seen_groups[key] == 1 else "OR — Option B"
+        else:
+            copy["choice_label"] = ""
+        paired.append(copy)
+    return paired
