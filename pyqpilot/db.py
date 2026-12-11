@@ -538,3 +538,30 @@ def list_notes(conn: sqlite3.Connection, subject_id: int) -> list[sqlite3.Row]:
         """,
         (subject_id,),
     ).fetchall()
+
+
+def search_chunks_fts(
+    conn: sqlite3.Connection,
+    subject_id: int,
+    fts_query: str,
+    limit: int = 5,
+) -> list[sqlite3.Row]:
+    """Search indexed note chunks using SQLite FTS5 BM25 ranking."""
+    return conn.execute(
+        """
+        SELECT
+            c.id,
+            c.note_id,
+            c.page_number,
+            c.content,
+            n.file_name,
+            bm25(chunks_fts) AS rank
+        FROM chunks_fts
+        JOIN chunks c ON c.id = chunks_fts.rowid
+        JOIN notes n ON n.id = c.note_id
+        WHERE chunks_fts MATCH ? AND c.subject_id = ?
+        ORDER BY rank
+        LIMIT ?
+        """,
+        (fts_query, subject_id, limit),
+    ).fetchall()
