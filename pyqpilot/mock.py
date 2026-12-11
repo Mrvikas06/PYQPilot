@@ -1,10 +1,12 @@
 """Mock exam paper pattern, topic selection, generation, and export."""
 
+import hashlib
 import json
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any
 
-from pyqpilot.config import Settings
+from pyqpilot.config import Settings, load_settings
 from pyqpilot.llm import OllamaError, generate_text
 
 
@@ -346,6 +348,24 @@ def _fallback_question_text(slot: dict[str, Any]) -> str:
     return f"Explain {topic} in detail with architecture/algorithm and examples. ({marks} marks)"
 
 
+def _paper_cache_path(
+    cache_dir: Path,
+    subject_name: str,
+    pattern: PaperPattern,
+    topic_ids: list[Any],
+) -> Path:
+    payload = json.dumps(
+        {
+            "subject_name": subject_name,
+            "pattern": pattern.to_dict(),
+            "topic_ids": topic_ids,
+        },
+        sort_keys=True,
+    )
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    return cache_dir / f"{digest}.json"
+
+
 def build_mock_paper(
     pattern: PaperPattern,
     ranked_topics: list[dict[str, Any]],
@@ -358,14 +378,22 @@ def build_mock_paper(
     if not ok:
         raise ValueError(err)
 
+    cfg = settings or load_settings()
     slots = allocate_paper_slots(pattern, ranked_topics)
+    cache_dir = cfg.data_dir / "mock_cache"
+    cache_path = _paper_cache_path(
+        cache_dir, subject_name, pattern, [s.get("topic_id") for s in slots]
+    )
+    if use_cache and cache_path.exists():
+        return dict(json.loads(cache_path.read_text(encoding="utf-8")))
+
     generated: list[dict[str, Any]] = []
     warnings: list[str] = []
 
     for slot in slots:
         try:
             item = generate_slot_with_retry(
-                slot, subject_name, settings=settings, use_cache=use_cache
+                slot, subject_name, settings=cfg, use_cache=use_cache
             )
             item["is_fallback"] = False
         except (OllamaError, ValueError) as exc:
@@ -376,7 +404,7 @@ def build_mock_paper(
         generated.append(item)
 
     paired = pair_choice_questions(generated)
-    return {
+    paper = {
         "pattern_name": pattern.name,
         "total_marks": pattern.total_marks,
         "duration_minutes": pattern.duration_minutes,
@@ -384,6 +412,10 @@ def build_mock_paper(
         "questions": paired,
         "warnings": warnings,
     }
+    if use_cache and not warnings:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(json.dumps(paper, ensure_ascii=False), encoding="utf-8")
+    return paper
 
 
 def pair_choice_questions(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
