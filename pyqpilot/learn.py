@@ -152,3 +152,32 @@ def search_notes(
         return []
     rows = search_chunks_fts(conn, subject_id, fts_query, limit=limit)
     return [dict(r) for r in rows]
+
+
+DEPTH_INSTRUCTIONS = {
+    "quick": "Keep the explanation to 3-4 crisp bullet points for quick revision.",
+    "standard": "Give a clear, exam-ready explanation with key terms and steps.",
+    "deep": "Give a thorough, step-by-step explanation with edge cases and details.",
+}
+
+
+def build_tutor_prompt(
+    question: str,
+    context: str,
+    depth: str = "standard",
+) -> tuple[str, str]:
+    """Build system and user prompts for the local notes tutor."""
+    depth_guide = DEPTH_INSTRUCTIONS.get(depth.lower(), DEPTH_INSTRUCTIONS["standard"])
+    system = (
+        "You are a B.Tech CSE study tutor. Answer using ONLY the provided study notes "
+        "whenever possible. Return ONLY valid JSON with keys: "
+        "explanation (string), example (string), used_outside_knowledge (boolean). "
+        "Set used_outside_knowledge to true if the notes did not cover the question."
+    )
+    notes_section = context.strip() if context.strip() else "(No matching notes found.)"
+    user = (
+        f"Style: {depth_guide}\n\n"
+        f"Study Notes Excerpts:\n{notes_section}\n\n"
+        f"Student Question: {question.strip()}"
+    )
+    return system, user
