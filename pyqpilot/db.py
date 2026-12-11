@@ -84,6 +84,16 @@ def init_db(conn: sqlite3.Connection) -> None:
             pattern_json TEXT NOT NULL,
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+
+        CREATE TABLE IF NOT EXISTS mocks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            pattern_name TEXT NOT NULL,
+            total_marks REAL NOT NULL,
+            paper_json TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
         """
     )
     conn.commit()
