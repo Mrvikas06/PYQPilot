@@ -1,0 +1,102 @@
+"""Mock exam paper pattern, topic selection, generation, and export."""
+
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+
+@dataclass
+class PaperSection:
+    """One section of a university exam paper."""
+
+    name: str
+    question_type: str
+    attempt_count: int
+    pool_count: int
+    marks_each: float
+    has_internal_choice: bool = False
+
+    @property
+    def section_marks(self) -> float:
+        """Total marks counted toward the exam from this section."""
+        return round(self.attempt_count * self.marks_each, 2)
+
+
+@dataclass
+class PaperPattern:
+    """Full exam pattern definition for a subject."""
+
+    name: str
+    total_marks: float
+    duration_minutes: int = 180
+    sections: list[PaperSection] = field(default_factory=list)
+
+    def computed_marks(self) -> float:
+        """Sum of marks across all sections."""
+        return round(sum(s.section_marks for s in self.sections), 2)
+
+    def validate(self) -> tuple[bool, str]:
+        """Validate section counts, marks, and total marks consistency."""
+        if not self.name.strip():
+            return False, "Pattern name cannot be empty."
+        if not self.sections:
+            return False, "Pattern must have at least one section."
+        if self.total_marks <= 0:
+            return False, "Total marks must be positive."
+        for sec in self.sections:
+            if sec.attempt_count <= 0 or sec.pool_count < sec.attempt_count:
+                return False, f"{sec.name}: pool_count must be >= attempt_count > 0."
+            if sec.marks_each <= 0:
+                return False, f"{sec.name}: marks_each must be positive."
+        if abs(self.computed_marks() - self.total_marks) > 1e-6:
+            return (
+                False,
+                f"Section marks sum to {self.computed_marks()} != total_marks {self.total_marks}.",
+            )
+        return True, ""
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize pattern to a JSON-friendly dictionary."""
+        return {
+            "name": self.name,
+            "total_marks": self.total_marks,
+            "duration_minutes": self.duration_minutes,
+            "sections": [asdict(s) for s in self.sections],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "PaperPattern":
+        """Deserialize a PaperPattern from a dictionary."""
+        sections = [PaperSection(**s) for s in data.get("sections", [])]
+        return cls(
+            name=str(data.get("name", "Standard Pattern")),
+            total_marks=float(data.get("total_marks", 75.0)),
+            duration_minutes=int(data.get("duration_minutes", 180)),
+            sections=sections,
+        )
+
+
+def default_paper_pattern() -> PaperPattern:
+    """Return the default 75-mark Gurugram University B.Tech theory pattern."""
+    return PaperPattern(
+        name="B.Tech CSE 75-Mark Standard",
+        total_marks=75.0,
+        duration_minutes=180,
+        sections=[
+            PaperSection(
+                name="Section A (Short Compulsory)",
+                question_type="short",
+                attempt_count=5,
+                pool_count=5,
+                marks_each=3.0,
+                has_internal_choice=False,
+            ),
+            PaperSection(
+                name="Section B (Long with Choice)",
+                question_type="long",
+                attempt_count=4,
+                pool_count=8,
+                marks_each=15.0,
+                has_internal_choice=True,
+            ),
+        ],
+    )
