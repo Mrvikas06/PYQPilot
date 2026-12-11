@@ -114,6 +114,23 @@ def main() -> None:
             st.session_state["active_mock_id"] = mock_id
         st.success(f"Generated and saved mock paper #{mock_id}.")
 
+    active_paper = st.session_state.get("active_mock")
+    if active_paper:
+        st.subheader(
+            f"{active_paper['subject_name']} — {active_paper['pattern_name']} "
+            f"({active_paper['total_marks']} marks, {active_paper['duration_minutes']} mins)"
+        )
+        current_section = ""
+        for q in active_paper.get("questions", []):
+            if q["section_name"] != current_section:
+                current_section = q["section_name"]
+                st.markdown(f"### {current_section}")
+            prefix = f"**[{q['choice_label']}]** " if q.get("choice_label") else ""
+            st.markdown(
+                f"**Q{q['question_number']}.** {prefix}{q['question_text']} "
+                f"*({q['marks']} marks)*"
+            )
+
     conn.close()
 
 
