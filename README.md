@@ -45,4 +45,11 @@ The **Backtest** holds out the latest exam year, ranks topics using only earlier
 3. Local Ollama generates each question in JSON format with validation, retries, per-slot timeout fallback, and paper-level caching.
 4. Preview the paper, inspect topic selection reasons, regenerate any single question, manage saved mocks, or export to `.md`.
 
+## Tutor Flow
+
+1. Upload `.pdf`, `.txt`, or `.md` study notes on **Study Tutor** (`pages/5_Learn.py`); notes are chunked with page numbers and indexed in SQLite **FTS5**.
+2. Ask any question or click a top-ranked topic pill, choose answer depth (`Quick`, `Standard`, `Deep`), and get an explanation plus a simple example.
+3. Answers cite exact `file_name — p. N` sources, link related past-paper questions, and clearly label any answer not found in your uploaded notes.
+
+
 
