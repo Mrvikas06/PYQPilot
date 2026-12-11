@@ -445,6 +445,33 @@ def replace_mock_question(
     return updated
 
 
+def export_mock_markdown(paper: dict[str, Any]) -> str:
+    """Format a mock paper dictionary as a printable Markdown document."""
+    lines = [
+        f"# {paper.get('subject_name', 'Mock Paper')}",
+        f"**Pattern:** {paper.get('pattern_name', '')} | "
+        f"**Total Marks:** {paper.get('total_marks', 0)} | "
+        f"**Duration:** {paper.get('duration_minutes', 180)} mins",
+        "",
+        "> Practice paper generated from topic likelihood scores — not guaranteed exam questions.",
+        "",
+    ]
+    current_section = ""
+    for q in paper.get("questions", []):
+        sec = str(q.get("section_name", ""))
+        if sec != current_section:
+            current_section = sec
+            lines.append(f"## {current_section}")
+            lines.append("")
+        label = f"[{q['choice_label']}] " if q.get("choice_label") else ""
+        lines.append(
+            f"**Q{q.get('question_number', '')}.** {label}{q.get('question_text', '')} "
+            f"*({q.get('marks', 0)} marks)*"
+        )
+        lines.append("")
+    return "\n".join(lines).strip() + "\n"
+
+
 def pair_choice_questions(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Mark internal-choice OR pairs within sections that have choices."""
     seen_groups: dict[tuple[str, int], int] = {}

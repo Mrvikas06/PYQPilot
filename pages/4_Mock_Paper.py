@@ -22,6 +22,7 @@ from pyqpilot.mock import (
     PaperSection,
     build_mock_paper,
     default_paper_pattern,
+    export_mock_markdown,
     replace_mock_question,
 )
 from pyqpilot.predict import rank_topics
@@ -161,6 +162,13 @@ def main() -> None:
                     settings=settings,
                 )
                 st.rerun()
+
+        st.download_button(
+            "Download Mock Paper (.md)",
+            data=export_mock_markdown(active_paper),
+            file_name="mock_paper.md",
+            mime="text/markdown",
+        )
 
     st.subheader("Saved Mock Papers")
     past_mocks = list_mocks(conn, subject_id)
