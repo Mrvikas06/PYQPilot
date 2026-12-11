@@ -1,11 +1,17 @@
 """Tests for notes extraction, chunking, FTS5 search, and cited tutoring."""
 
+import json
 from pathlib import Path
+from unittest.mock import patch
 
+from pyqpilot.config import Settings
 from pyqpilot.db import delete_note, ensure_subject, get_connection, init_db
 from pyqpilot.learn import (
+    answer_question,
     clean_fts_query,
     extract_note_pages,
+    format_citations,
+    format_tutor_answer,
     ingest_note,
     search_notes,
     split_note_chunks,
@@ -78,3 +84,30 @@ def test_delete_note_removes_chunks_from_fts_index(tmp_path: Path) -> None:
     delete_note(conn, note_id)
     assert search_notes(conn, sid, "ARP MAC") == []
     conn.close()
+
+
+def test_answer_question_returns_deduplicated_citations(tmp_path: Path) -> None:
+    """Tutor answers include page citations and formatted examples."""
+    conn = get_connection(tmp_path / "test.db")
+    init_db(conn)
+    sid = ensure_subject(conn, "CN", "Computer Networks", "Gurugram University", 5)
+    ingest_note(conn, sid, "tcp.md", b"TCP congestion window grows slowly during slow start.")
+
+    cfg = Settings("http://localhost:11434", "qwen2.5:7b", 10, tmp_path, tmp_path / "t.db", "GU", 5)
+    fake_json = json.dumps(
+        {
+            "explanation": "Slow start doubles cwnd each RTT until threshold.",
+            "example": "cwnd goes 1 -> 2 -> 4 -> 8 MSS.",
+            "used_outside_knowledge": False,
+        }
+    )
+    with patch("pyqpilot.learn.generate_text", return_value=fake_json):
+        res = answer_question(conn, sid, "Explain TCP slow start", settings=cfg)
+    conn.close()
+
+    assert res["citation_labels"] == ["tcp.md — p. 1"]
+    assert res["used_outside_knowledge"] is False
+    rendered = format_tutor_answer(res)
+    assert "Slow start doubles" in rendered
+    assert "Simple Example" in rendered
+    assert format_citations([{"file_name": "a.pdf", "page_number": 2}] * 2) == ["a.pdf — p. 2"]
