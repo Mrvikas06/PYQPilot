@@ -296,7 +296,7 @@ def generate_short_questions(
 ) -> list[dict[str, Any]]:
     """Generate questions for all short-answer slots."""
     return [
-        generate_slot_question(slot, subject_name, settings=settings)
+        generate_slot_with_retry(slot, subject_name, settings=settings)
         for slot in slots
         if slot.get("question_type") == "short"
     ]
@@ -309,10 +309,33 @@ def generate_long_questions(
 ) -> list[dict[str, Any]]:
     """Generate questions for all long/analytical slots."""
     return [
-        generate_slot_question(slot, subject_name, settings=settings)
+        generate_slot_with_retry(slot, subject_name, settings=settings)
         for slot in slots
         if slot.get("question_type") != "short"
     ]
+
+
+def generate_slot_with_retry(
+    slot: dict[str, Any],
+    subject_name: str,
+    max_retries: int = 2,
+    settings: Settings | None = None,
+    use_cache: bool = True,
+) -> dict[str, Any]:
+    """Retry slot generation when the model returns invalid JSON or bad text."""
+    last_error: Exception | None = None
+    for attempt in range(max_retries + 1):
+        try:
+            # Skip cache on retries so we do not replay a malformed cached output.
+            return generate_slot_question(
+                slot,
+                subject_name,
+                settings=settings,
+                use_cache=use_cache and attempt == 0,
+            )
+        except (ValueError, json.JSONDecodeError) as exc:
+            last_error = exc
+    raise ValueError(f"Failed after {max_retries + 1} attempts: {last_error}")
 
 
 def pair_choice_questions(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
