@@ -4,8 +4,23 @@ import pandas as pd
 import streamlit as st
 
 from pyqpilot.config import load_settings
-from pyqpilot.db import get_connection, get_pattern, init_db, list_subjects, save_pattern
-from pyqpilot.mock import PaperPattern, PaperSection, default_paper_pattern
+from pyqpilot.db import (
+    get_connection,
+    get_pattern,
+    init_db,
+    list_subject_questions,
+    list_subjects,
+    list_topics_for_subject,
+    save_mock_paper,
+    save_pattern,
+)
+from pyqpilot.mock import (
+    PaperPattern,
+    PaperSection,
+    build_mock_paper,
+    default_paper_pattern,
+)
+from pyqpilot.predict import rank_topics
 
 
 def main() -> None:
@@ -79,6 +94,25 @@ def main() -> None:
             else:
                 save_pattern(conn, subject_id, new_pattern.to_dict())
                 st.success(f"Saved pattern '{new_pattern.name}' ({new_pattern.total_marks} marks).")
+
+    topics = [dict(r) for r in list_topics_for_subject(conn, subject_id)]
+    questions = [dict(r) for r in list_subject_questions(conn, subject_id)]
+    ranked = rank_topics(questions, topics)
+
+    default_title = f"{selected_label.split(' — ')[0]} Practice Paper"
+    mock_title = st.text_input("Mock Paper Title", value=default_title)
+    if st.button("Generate Mock Paper", type="primary"):
+        with st.spinner("Generating mock paper with local Ollama..."):
+            paper = build_mock_paper(
+                pattern=pattern,
+                ranked_topics=ranked,
+                subject_name=selected_label,
+                settings=settings,
+            )
+            mock_id = save_mock_paper(conn, subject_id, mock_title, paper)
+            st.session_state["active_mock"] = paper
+            st.session_state["active_mock_id"] = mock_id
+        st.success(f"Generated and saved mock paper #{mock_id}.")
 
     conn.close()
 
