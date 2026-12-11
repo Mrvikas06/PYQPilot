@@ -100,3 +100,17 @@ def default_paper_pattern() -> PaperPattern:
             ),
         ],
     )
+
+
+def pick_ranked_topics(
+    ranked_topics: list[dict[str, Any]],
+    count: int,
+) -> list[dict[str, Any]]:
+    """Pick the top-ranked topics up to count."""
+    if not ranked_topics or count <= 0:
+        return []
+    ordered = sorted(
+        ranked_topics,
+        key=lambda t: (-float(t.get("score", 0)), -int(t.get("frequency", 0))),
+    )
+    return ordered[:count]
