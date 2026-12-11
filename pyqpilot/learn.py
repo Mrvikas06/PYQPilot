@@ -243,13 +243,24 @@ def answer_question(
         settings=settings,
     )
     parsed = parse_tutor_response(raw)
+    outside = parsed["used_outside_knowledge"] or not hits
     return {
         "explanation": parsed["explanation"],
         "example": parsed["example"],
         "citations": hits,
         "citation_labels": format_citations(hits),
-        "used_outside_knowledge": parsed["used_outside_knowledge"] or not hits,
+        "used_outside_knowledge": outside,
+        "notice": outside_knowledge_notice(outside, bool(hits)),
     }
+
+
+def outside_knowledge_notice(used_outside_knowledge: bool, has_citations: bool) -> str:
+    """Return an explicit honesty label when an answer goes beyond uploaded notes."""
+    if not has_citations:
+        return "Outside your notes: no matching note excerpts were found for this question."
+    if used_outside_knowledge:
+        return "Includes outside knowledge: parts of this answer were not in your uploaded notes."
+    return ""
 
 
 def format_citations(chunks: list[dict[str, Any]]) -> list[str]:
