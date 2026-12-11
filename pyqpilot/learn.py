@@ -1,10 +1,14 @@
 """Notes ingestion, FTS5 search, and cited local-Ollama tutoring."""
 
+import hashlib
+import sqlite3
 from io import BytesIO
 from pathlib import Path
 from typing import Any
 
 from pypdf import PdfReader
+
+from pyqpilot.db import save_note_with_chunks
 
 ALLOWED_NOTE_EXTENSIONS = {".pdf", ".txt", ".md"}
 MAX_NOTE_MB = 25
@@ -81,3 +85,23 @@ def split_note_chunks(
                 break
             start += step
     return chunks
+
+
+def ingest_note(
+    conn: sqlite3.Connection,
+    subject_id: int,
+    filename: str,
+    data: bytes,
+) -> tuple[int, int, bool]:
+    """Extract, chunk, and FTS-index a note file; return (note_id, chunk_count, created)."""
+    pages = extract_note_pages(filename, data)
+    chunks = split_note_chunks(pages)
+    file_hash = hashlib.sha256(data).hexdigest()
+    note_id, created = save_note_with_chunks(
+        conn=conn,
+        subject_id=subject_id,
+        file_name=Path(filename).name.strip(),
+        file_hash=file_hash,
+        chunks=chunks,
+    )
+    return note_id, len(chunks), created

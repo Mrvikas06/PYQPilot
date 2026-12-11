@@ -480,3 +480,61 @@ def delete_mock(conn: sqlite3.Connection, mock_id: int) -> None:
     """Delete a saved mock paper by id."""
     conn.execute("DELETE FROM mocks WHERE id = ?", (mock_id,))
     conn.commit()
+
+
+def save_note_with_chunks(
+    conn: sqlite3.Connection,
+    subject_id: int,
+    file_name: str,
+    file_hash: str,
+    chunks: list[dict[str, object]],
+) -> tuple[int, bool]:
+    """Insert a note and its chunks (triggers keep FTS5 index synced)."""
+    existing = conn.execute(
+        "SELECT id FROM notes WHERE subject_id = ? AND file_hash = ?",
+        (subject_id, file_hash),
+    ).fetchone()
+    if existing is not None:
+        return int(existing["id"]), False
+
+    cur = conn.execute(
+        "INSERT INTO notes (subject_id, file_name, file_hash) VALUES (?, ?, ?)",
+        (subject_id, file_name, file_hash),
+    )
+    assert cur.lastrowid is not None
+    note_id = int(cur.lastrowid)
+
+    rows = [
+        (
+            note_id,
+            subject_id,
+            int(c.get("page_number", 1) or 1),
+            int(c.get("chunk_index", 0) or 0),
+            str(c.get("content", "")),
+        )
+        for c in chunks
+    ]
+    conn.executemany(
+        """
+        INSERT INTO chunks (note_id, subject_id, page_number, chunk_index, content)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        rows,
+    )
+    conn.commit()
+    return note_id, True
+
+
+def list_notes(conn: sqlite3.Connection, subject_id: int) -> list[sqlite3.Row]:
+    """Return uploaded notes for a subject."""
+    return conn.execute(
+        """
+        SELECT n.id, n.file_name, n.created_at, COUNT(c.id) AS chunk_count
+        FROM notes n
+        LEFT JOIN chunks c ON c.note_id = n.id
+        WHERE n.subject_id = ?
+        GROUP BY n.id
+        ORDER BY n.id DESC
+        """,
+        (subject_id,),
+    ).fetchall()
