@@ -565,3 +565,9 @@ def search_chunks_fts(
         """,
         (fts_query, subject_id, limit),
     ).fetchall()
+
+
+def delete_note(conn: sqlite3.Connection, note_id: int) -> None:
+    """Delete a note and cascade-remove its chunks and FTS5 entries."""
+    conn.execute("DELETE FROM notes WHERE id = ?", (note_id,))
+    conn.commit()

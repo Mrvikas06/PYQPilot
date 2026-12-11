@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from pyqpilot.db import ensure_subject, get_connection, init_db
+from pyqpilot.db import delete_note, ensure_subject, get_connection, init_db
 from pyqpilot.learn import (
     clean_fts_query,
     extract_note_pages,
@@ -65,3 +65,16 @@ def test_ingest_and_search_notes_returns_ranked_chunks(tmp_path: Path) -> None:
     assert len(hits) == 1
     assert hits[0]["file_name"] == "transport.md"
     assert hits[0]["page_number"] == 1
+
+
+def test_delete_note_removes_chunks_from_fts_index(tmp_path: Path) -> None:
+    """Deleting a note removes its chunks from FTS5 search results."""
+    conn = get_connection(tmp_path / "test.db")
+    init_db(conn)
+    sid = ensure_subject(conn, "CN", "Computer Networks", "Gurugram University", 5)
+    note_id, _, _ = ingest_note(conn, sid, "arp.txt", b"ARP maps IP addresses to MAC addresses.")
+    assert len(search_notes(conn, sid, "ARP MAC")) == 1
+
+    delete_note(conn, note_id)
+    assert search_notes(conn, sid, "ARP MAC") == []
+    conn.close()
