@@ -389,3 +389,55 @@ def get_pattern(conn: sqlite3.Connection, subject_id: int) -> dict[str, object] 
     if row is None:
         return None
     return dict(json.loads(str(row["pattern_json"])))
+
+
+def save_mock_paper(
+    conn: sqlite3.Connection,
+    subject_id: int,
+    title: str,
+    paper_data: dict[str, object],
+) -> int:
+    """Persist a generated mock paper JSON and return its id."""
+    cur = conn.execute(
+        """
+        INSERT INTO mocks (subject_id, title, pattern_name, total_marks, paper_json)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (
+            subject_id,
+            title.strip() or "Mock Paper",
+            str(paper_data.get("pattern_name", "")),
+            float(paper_data.get("total_marks", 0) or 0),
+            json.dumps(paper_data, ensure_ascii=False),
+        ),
+    )
+    conn.commit()
+    assert cur.lastrowid is not None
+    return int(cur.lastrowid)
+
+
+def list_mocks(conn: sqlite3.Connection, subject_id: int) -> list[sqlite3.Row]:
+    """Return saved mock papers for a subject newest-first."""
+    return conn.execute(
+        """
+        SELECT id, title, pattern_name, total_marks, created_at
+        FROM mocks
+        WHERE subject_id = ?
+        ORDER BY id DESC
+        """,
+        (subject_id,),
+    ).fetchall()
+
+
+def get_mock(conn: sqlite3.Connection, mock_id: int) -> dict[str, object] | None:
+    """Load a saved mock paper payload by id."""
+    row = conn.execute("SELECT paper_json FROM mocks WHERE id = ?", (mock_id,)).fetchone()
+    if row is None:
+        return None
+    return dict(json.loads(str(row["paper_json"])))
+
+
+def delete_mock(conn: sqlite3.Connection, mock_id: int) -> None:
+    """Delete a saved mock paper by id."""
+    conn.execute("DELETE FROM mocks WHERE id = ?", (mock_id,))
+    conn.commit()
