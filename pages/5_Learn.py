@@ -10,10 +10,13 @@ from pyqpilot.db import (
     init_db,
     list_chat_messages,
     list_notes,
+    list_subject_questions,
     list_subjects,
+    list_topics_for_subject,
     save_chat_message,
 )
 from pyqpilot.learn import answer_question, format_tutor_answer, ingest_note, validate_note_upload
+from pyqpilot.predict import rank_topics
 
 
 def main() -> None:
@@ -45,6 +48,17 @@ def main() -> None:
         index=1,
         horizontal=True,
     )
+
+    topics = [dict(r) for r in list_topics_for_subject(conn, subject_id)]
+    subject_questions = [dict(r) for r in list_subject_questions(conn, subject_id)]
+    ranked = rank_topics(subject_questions, topics)
+    quick_prompt: str | None = None
+    if ranked:
+        st.caption("Top Ranked Topics (click to study):")
+        top_cols = st.columns(min(5, len(ranked)))
+        for idx, item in enumerate(ranked[:5]):
+            if top_cols[idx].button(str(item["topic_name"]), key=f"study_topic_{item['topic_id']}"):
+                quick_prompt = f"Explain {item['topic_name']} for my exam."
 
     with st.expander("Upload & Manage Study Notes"):
         note_files = st.file_uploader(
@@ -82,7 +96,8 @@ def main() -> None:
             if msg.get("citations"):
                 st.caption("Sources: " + ", ".join(msg["citations"]))  # type: ignore[arg-type]
 
-    prompt = st.chat_input("Ask a concept from your notes...")
+    typed_prompt = st.chat_input("Ask a concept from your notes...")
+    prompt = quick_prompt or typed_prompt
     if prompt:
         save_chat_message(conn, subject_id, "user", prompt)
         with st.chat_message("user"):
