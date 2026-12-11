@@ -248,10 +248,25 @@ def generate_slot_question(
         use_cache=use_cache,
         settings=settings,
     )
-    parsed = json.loads(raw)
+    parsed = parse_generated_question(raw)
     result = dict(slot)
-    result["question_text"] = str(parsed.get("question_text", "")).strip()
+    result["question_text"] = parsed["question_text"]
     return result
+
+
+def parse_generated_question(raw_output: str) -> dict[str, Any]:
+    """Parse and check the JSON structure returned by Ollama for a mock question."""
+    cleaned = raw_output.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.strip("`").removeprefix("json").strip()
+    data = json.loads(cleaned)
+    if not isinstance(data, dict) or "question_text" not in data:
+        raise ValueError("Model output must be a JSON object containing 'question_text'.")
+    return {
+        "question_text": str(data.get("question_text", "")).strip(),
+        "marks": data.get("marks"),
+        "question_type": str(data.get("question_type", "")).strip().lower(),
+    }
 
 
 def generate_short_questions(
