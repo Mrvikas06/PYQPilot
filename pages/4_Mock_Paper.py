@@ -131,6 +131,14 @@ def main() -> None:
                 f"*({q['marks']} marks)*"
             )
 
+        with st.expander("Why these topics were picked"):
+            for q in active_paper.get("questions", []):
+                st.write(
+                    f"- **Q{q['question_number']}** → Unit {q.get('unit_number', '?')}: "
+                    f"{q.get('topic_name', '')} "
+                    f"(score: {q.get('score', 0):.2f}, past hits: {q.get('frequency', 0)})"
+                )
+
     conn.close()
 
 
