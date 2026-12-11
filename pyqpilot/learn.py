@@ -1,6 +1,7 @@
 """Notes ingestion, FTS5 search, and cited local-Ollama tutoring."""
 
 import hashlib
+import re
 import sqlite3
 from io import BytesIO
 from pathlib import Path
@@ -8,7 +9,7 @@ from typing import Any
 
 from pypdf import PdfReader
 
-from pyqpilot.db import save_note_with_chunks
+from pyqpilot.db import save_note_with_chunks, search_chunks_fts
 
 ALLOWED_NOTE_EXTENSIONS = {".pdf", ".txt", ".md"}
 MAX_NOTE_MB = 25
@@ -105,3 +106,49 @@ def ingest_note(
         chunks=chunks,
     )
     return note_id, len(chunks), created
+
+
+_FTS_STOPWORDS = {
+    "what",
+    "is",
+    "the",
+    "are",
+    "how",
+    "why",
+    "explain",
+    "define",
+    "about",
+    "with",
+    "for",
+    "and",
+    "in",
+    "of",
+    "to",
+    "a",
+    "an",
+}
+
+
+def clean_fts_query(user_query: str) -> str:
+    """Convert raw user text into a safe FTS5 OR query."""
+    tokens = re.findall(r"[a-zA-Z0-9]+", user_query.lower())
+    filtered = [t for t in tokens if len(t) >= 2 and t not in _FTS_STOPWORDS]
+    if not filtered:
+        filtered = [t for t in tokens if len(t) >= 2]
+    if not filtered:
+        return ""
+    return " OR ".join(f'"{tok}"' for tok in filtered[:10])
+
+
+def search_notes(
+    conn: sqlite3.Connection,
+    subject_id: int,
+    query: str,
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    """Search indexed notes safely for a subject."""
+    fts_query = clean_fts_query(query)
+    if not fts_query:
+        return []
+    rows = search_chunks_fts(conn, subject_id, fts_query, limit=limit)
+    return [dict(r) for r in rows]
