@@ -6,8 +6,10 @@ import streamlit as st
 from pyqpilot.config import load_settings
 from pyqpilot.db import (
     get_connection,
+    get_mock,
     get_pattern,
     init_db,
+    list_mocks,
     list_subject_questions,
     list_subjects,
     list_topics_for_subject,
@@ -158,6 +160,24 @@ def main() -> None:
                     settings=settings,
                 )
                 st.rerun()
+
+    st.subheader("Saved Mock Papers")
+    past_mocks = list_mocks(conn, subject_id)
+    if not past_mocks:
+        st.info("No saved mock papers yet for this subject.")
+    else:
+        for row in past_mocks:
+            c_info, c_load = st.columns([4, 1])
+            c_info.write(
+                f"**#{row['id']} — {row['title']}** | {row['pattern_name']} "
+                f"({row['total_marks']} marks) — {row['created_at']}"
+            )
+            if c_load.button("Load", key=f"load_mock_{row['id']}"):
+                loaded = get_mock(conn, int(row["id"]))
+                if loaded is not None:
+                    st.session_state["active_mock"] = loaded
+                    st.session_state["active_mock_id"] = int(row["id"])
+                    st.rerun()
 
     conn.close()
 
