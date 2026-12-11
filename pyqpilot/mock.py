@@ -418,6 +418,33 @@ def build_mock_paper(
     return paper
 
 
+def replace_mock_question(
+    paper: dict[str, Any],
+    question_number: str,
+    subject_name: str,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    """Regenerate one question inside an existing mock paper."""
+    updated = dict(paper)
+    new_questions: list[dict[str, Any]] = []
+    for q in paper.get("questions", []):
+        if str(q.get("question_number")) == str(question_number):
+            try:
+                replaced = generate_slot_with_retry(
+                    q, subject_name, settings=settings, use_cache=False
+                )
+                replaced["is_fallback"] = False
+            except (OllamaError, ValueError):
+                replaced = dict(q)
+                replaced["question_text"] = _fallback_question_text(q)
+                replaced["is_fallback"] = True
+            new_questions.append(replaced)
+        else:
+            new_questions.append(dict(q))
+    updated["questions"] = new_questions
+    return updated
+
+
 def pair_choice_questions(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Mark internal-choice OR pairs within sections that have choices."""
     seen_groups: dict[tuple[str, int], int] = {}

@@ -19,6 +19,7 @@ from pyqpilot.mock import (
     PaperSection,
     build_mock_paper,
     default_paper_pattern,
+    replace_mock_question,
 )
 from pyqpilot.predict import rank_topics
 
@@ -138,6 +139,19 @@ def main() -> None:
                     f"{q.get('topic_name', '')} "
                     f"(score: {q.get('score', 0):.2f}, past hits: {q.get('frequency', 0)})"
                 )
+
+        q_nums = [str(q["question_number"]) for q in active_paper.get("questions", [])]
+        if q_nums:
+            r_col1, r_col2 = st.columns([2, 1])
+            target_q = r_col1.selectbox("Replace Question #", options=q_nums)
+            if r_col2.button("Regenerate Selected Question"):
+                st.session_state["active_mock"] = replace_mock_question(
+                    active_paper,
+                    target_q,
+                    selected_label,
+                    settings=settings,
+                )
+                st.rerun()
 
     conn.close()
 
