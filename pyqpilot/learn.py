@@ -10,7 +10,7 @@ from typing import Any
 
 from pypdf import PdfReader
 
-from pyqpilot.config import Settings
+from pyqpilot.config import Settings, load_settings
 from pyqpilot.db import save_note_with_chunks, search_chunks_fts
 from pyqpilot.llm import generate_text
 
@@ -242,6 +242,24 @@ def answer_question(
             "notice": "",
         }
     hits = search_notes(conn, subject_id, question, limit=5)
+    labels = format_citations(hits)
+    cfg = settings or load_settings()
+    cache_dir = cfg.data_dir / "tutor_cache"
+    cache_key = hashlib.sha256(
+        json.dumps(
+            {
+                "subject_id": subject_id,
+                "question": question.strip().lower(),
+                "depth": depth.lower(),
+                "citations": labels,
+            },
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()
+    cache_path = cache_dir / f"{cache_key}.json"
+    if use_cache and cache_path.exists():
+        return dict(json.loads(cache_path.read_text(encoding="utf-8")))
+
     context = build_answer_context(hits)
     system, user = build_tutor_prompt(question, context, depth=depth)
     raw = generate_text(
@@ -249,18 +267,22 @@ def answer_question(
         system=system,
         json_mode=True,
         use_cache=use_cache,
-        settings=settings,
+        settings=cfg,
     )
     parsed = parse_tutor_response(raw)
     outside = parsed["used_outside_knowledge"] or not hits
-    return {
+    result = {
         "explanation": parsed["explanation"],
         "example": parsed["example"],
         "citations": hits,
-        "citation_labels": format_citations(hits),
+        "citation_labels": labels,
         "used_outside_knowledge": outside,
         "notice": outside_knowledge_notice(outside, bool(hits)),
     }
+    if use_cache:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    return result
 
 
 def outside_knowledge_notice(used_outside_knowledge: bool, has_citations: bool) -> str:

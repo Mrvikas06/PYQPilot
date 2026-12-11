@@ -134,3 +134,26 @@ def test_answer_question_handles_empty_note_results(tmp_path: Path) -> None:
     assert res["citation_labels"] == []
     assert res["used_outside_knowledge"] is True
     assert "Outside your notes" in res["notice"]
+
+
+def test_answer_question_caches_repeated_queries(tmp_path: Path) -> None:
+    """Second identical question uses cached tutor answer without calling Ollama."""
+    conn = get_connection(tmp_path / "test.db")
+    init_db(conn)
+    sid = ensure_subject(conn, "CN", "Computer Networks", "Gurugram University", 5)
+    ingest_note(conn, sid, "udp.txt", b"UDP is connectionless and has minimal header overhead.")
+    cfg = Settings("http://localhost:11434", "qwen2.5:7b", 10, tmp_path, tmp_path / "t.db", "GU", 5)
+    fake_json = json.dumps(
+        {
+            "explanation": "UDP sends datagrams without a handshake.",
+            "example": "DNS queries commonly use UDP.",
+            "used_outside_knowledge": False,
+        }
+    )
+    with patch("pyqpilot.learn.generate_text", return_value=fake_json) as mocked:
+        first = answer_question(conn, sid, "Why use UDP?", settings=cfg)
+        second = answer_question(conn, sid, "Why use UDP?", settings=cfg)
+    conn.close()
+
+    assert mocked.call_count == 1
+    assert first["explanation"] == second["explanation"]
