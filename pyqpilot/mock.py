@@ -114,3 +114,28 @@ def pick_ranked_topics(
         key=lambda t: (-float(t.get("score", 0)), -int(t.get("frequency", 0))),
     )
     return ordered[:count]
+
+
+def balance_unit_coverage(
+    ranked_topics: list[dict[str, Any]],
+    count: int,
+) -> list[dict[str, Any]]:
+    """Select topics in round-robin across units so every unit is represented."""
+    if not ranked_topics or count <= 0:
+        return []
+
+    by_unit: dict[int, list[dict[str, Any]]] = {}
+    for topic in sorted(
+        ranked_topics,
+        key=lambda t: (-float(t.get("score", 0)), -int(t.get("frequency", 0))),
+    ):
+        unit = int(topic.get("unit_number", 1) or 1)
+        by_unit.setdefault(unit, []).append(topic)
+
+    selected: list[dict[str, Any]] = []
+    unit_keys = sorted(by_unit.keys())
+    while len(selected) < count and any(by_unit.values()):
+        for unit in unit_keys:
+            if by_unit[unit] and len(selected) < count:
+                selected.append(by_unit[unit].pop(0))
+    return selected
