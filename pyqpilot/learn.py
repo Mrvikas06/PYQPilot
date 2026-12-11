@@ -1,6 +1,7 @@
 """Notes ingestion, FTS5 search, and cited local-Ollama tutoring."""
 
 import hashlib
+import json
 import re
 import sqlite3
 from io import BytesIO
@@ -9,7 +10,9 @@ from typing import Any
 
 from pypdf import PdfReader
 
+from pyqpilot.config import Settings
 from pyqpilot.db import save_note_with_chunks, search_chunks_fts
+from pyqpilot.llm import generate_text
 
 ALLOWED_NOTE_EXTENSIONS = {".pdf", ".txt", ".md"}
 MAX_NOTE_MB = 25
@@ -195,3 +198,53 @@ def build_answer_context(chunks: list[dict[str, Any]], max_chars: int = 3500) ->
         parts.append(entry)
         total += len(entry)
     return "\n\n".join(parts)
+
+
+def parse_tutor_response(raw_output: str) -> dict[str, Any]:
+    """Parse JSON response from Ollama tutor, with safe plain-text fallback."""
+    cleaned = raw_output.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.strip("`").removeprefix("json").strip()
+    try:
+        data = json.loads(cleaned)
+        if isinstance(data, dict):
+            return {
+                "explanation": str(data.get("explanation", "")).strip(),
+                "example": str(data.get("example", "")).strip(),
+                "used_outside_knowledge": bool(data.get("used_outside_knowledge", False)),
+            }
+    except ValueError:
+        pass
+    return {
+        "explanation": cleaned,
+        "example": "",
+        "used_outside_knowledge": False,
+    }
+
+
+def answer_question(
+    conn: sqlite3.Connection,
+    subject_id: int,
+    question: str,
+    depth: str = "standard",
+    settings: Settings | None = None,
+    use_cache: bool = True,
+) -> dict[str, Any]:
+    """Answer a student question using indexed notes and local Ollama."""
+    hits = search_notes(conn, subject_id, question, limit=5)
+    context = build_answer_context(hits)
+    system, user = build_tutor_prompt(question, context, depth=depth)
+    raw = generate_text(
+        prompt=user,
+        system=system,
+        json_mode=True,
+        use_cache=use_cache,
+        settings=settings,
+    )
+    parsed = parse_tutor_response(raw)
+    return {
+        "explanation": parsed["explanation"],
+        "example": parsed["example"],
+        "citations": hits,
+        "used_outside_knowledge": parsed["used_outside_knowledge"] or not hits,
+    }
