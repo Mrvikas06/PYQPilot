@@ -139,3 +139,44 @@ def balance_unit_coverage(
             if by_unit[unit] and len(selected) < count:
                 selected.append(by_unit[unit].pop(0))
     return selected
+
+
+def allocate_paper_slots(
+    pattern: PaperPattern,
+    ranked_topics: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Build question slots with marks and balanced topics for each section."""
+    total_needed = sum(sec.pool_count for sec in pattern.sections)
+    chosen = balance_unit_coverage(ranked_topics, total_needed)
+    if not chosen:
+        chosen = [
+            {"topic_id": None, "topic_name": "General Syllabus", "unit_number": 1, "score": 0}
+        ]
+
+    slots: list[dict[str, Any]] = []
+    q_counter = 1
+    topic_idx = 0
+
+    for sec in pattern.sections:
+        for i in range(sec.pool_count):
+            topic = chosen[topic_idx % len(chosen)]
+            topic_idx += 1
+            choice_group = (i // 2) + 1 if sec.has_internal_choice else None
+            slots.append(
+                {
+                    "section_name": sec.name,
+                    "question_number": str(q_counter),
+                    "question_type": sec.question_type,
+                    "marks": sec.marks_each,
+                    "counts_toward_total": i < sec.attempt_count,
+                    "has_internal_choice": sec.has_internal_choice,
+                    "choice_group": choice_group,
+                    "topic_id": topic.get("topic_id"),
+                    "topic_name": str(topic.get("topic_name", "General")),
+                    "unit_number": int(topic.get("unit_number", 1) or 1),
+                    "score": float(topic.get("score", 0.0) or 0.0),
+                    "frequency": int(topic.get("frequency", 0) or 0),
+                }
+            )
+            q_counter += 1
+    return slots
