@@ -265,3 +265,16 @@ def generate_short_questions(
         for slot in slots
         if slot.get("question_type") == "short"
     ]
+
+
+def generate_long_questions(
+    slots: list[dict[str, Any]],
+    subject_name: str,
+    settings: Settings | None = None,
+) -> list[dict[str, Any]]:
+    """Generate questions for all long/analytical slots."""
+    return [
+        generate_slot_question(slot, subject_name, settings=settings)
+        for slot in slots
+        if slot.get("question_type") != "short"
+    ]
