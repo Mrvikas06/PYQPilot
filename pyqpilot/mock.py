@@ -1,7 +1,11 @@
 """Mock exam paper pattern, topic selection, generation, and export."""
 
+import json
 from dataclasses import asdict, dataclass, field
 from typing import Any
+
+from pyqpilot.config import Settings
+from pyqpilot.llm import generate_text
 
 
 @dataclass
@@ -221,3 +225,43 @@ def build_question_prompt(
         "Write one clear, exam-ready question matching this mark weight."
     )
     return system, user
+
+
+def generate_slot_question(
+    slot: dict[str, Any],
+    subject_name: str,
+    settings: Settings | None = None,
+    use_cache: bool = True,
+) -> dict[str, Any]:
+    """Generate a single exam question for a blueprint slot using local Ollama."""
+    system, user = build_question_prompt(
+        subject_name=subject_name,
+        topic_name=str(slot.get("topic_name", "")),
+        question_type=str(slot.get("question_type", "short")),
+        marks=float(slot.get("marks", 3.0)),
+        past_examples=slot.get("past_examples"),
+    )
+    raw = generate_text(
+        prompt=user,
+        system=system,
+        json_mode=True,
+        use_cache=use_cache,
+        settings=settings,
+    )
+    parsed = json.loads(raw)
+    result = dict(slot)
+    result["question_text"] = str(parsed.get("question_text", "")).strip()
+    return result
+
+
+def generate_short_questions(
+    slots: list[dict[str, Any]],
+    subject_name: str,
+    settings: Settings | None = None,
+) -> list[dict[str, Any]]:
+    """Generate questions for all short-answer slots."""
+    return [
+        generate_slot_question(slot, subject_name, settings=settings)
+        for slot in slots
+        if slot.get("question_type") == "short"
+    ]
