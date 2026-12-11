@@ -4,7 +4,7 @@ import streamlit as st
 
 from pyqpilot.config import load_settings
 from pyqpilot.db import delete_note, get_connection, init_db, list_notes, list_subjects
-from pyqpilot.learn import ingest_note, validate_note_upload
+from pyqpilot.learn import answer_question, format_tutor_answer, ingest_note, validate_note_upload
 
 
 def main() -> None:
@@ -52,6 +52,18 @@ def main() -> None:
             if c2.button("Delete", key=f"del_note_{row['id']}"):
                 delete_note(conn, int(row["id"]))
                 st.rerun()
+
+    prompt = st.chat_input("Ask a concept from your notes...")
+    if prompt:
+        with st.chat_message("user"):
+            st.write(prompt)
+        with st.chat_message("assistant"):
+            res = answer_question(conn, subject_id, prompt, settings=settings)
+            if res.get("notice"):
+                st.warning(res["notice"])
+            st.markdown(format_tutor_answer(res))
+            if res.get("citation_labels"):
+                st.caption("Sources: " + ", ".join(res["citation_labels"]))
 
     conn.close()
 
