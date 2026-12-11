@@ -5,6 +5,7 @@ import streamlit as st
 
 from pyqpilot.config import load_settings
 from pyqpilot.db import (
+    delete_mock,
     get_connection,
     get_mock,
     get_pattern,
@@ -167,7 +168,7 @@ def main() -> None:
         st.info("No saved mock papers yet for this subject.")
     else:
         for row in past_mocks:
-            c_info, c_load = st.columns([4, 1])
+            c_info, c_load, c_del = st.columns([4, 1, 1])
             c_info.write(
                 f"**#{row['id']} — {row['title']}** | {row['pattern_name']} "
                 f"({row['total_marks']} marks) — {row['created_at']}"
@@ -178,6 +179,12 @@ def main() -> None:
                     st.session_state["active_mock"] = loaded
                     st.session_state["active_mock_id"] = int(row["id"])
                     st.rerun()
+            if c_del.button("Delete", key=f"del_mock_{row['id']}"):
+                delete_mock(conn, int(row["id"]))
+                if st.session_state.get("active_mock_id") == int(row["id"]):
+                    st.session_state.pop("active_mock", None)
+                    st.session_state.pop("active_mock_id", None)
+                st.rerun()
 
     conn.close()
 
