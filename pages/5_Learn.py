@@ -22,6 +22,7 @@ from pyqpilot.learn import (
     ingest_note,
     validate_note_upload,
 )
+from pyqpilot.llm import OllamaError
 from pyqpilot.predict import rank_topics
 
 
@@ -109,31 +110,41 @@ def main() -> None:
         with st.chat_message("user"):
             st.write(prompt)
         with st.chat_message("assistant"):
-            res = answer_question(
-                conn, subject_id, prompt, depth=depth.lower(), settings=settings
-            )
-            formatted = format_tutor_answer(res)
-            if res.get("notice"):
-                st.warning(res["notice"])
-            st.markdown(formatted)
-            if res.get("citation_labels"):
-                st.caption("Sources: " + ", ".join(res["citation_labels"]))
-            related = find_related_questions(prompt, subject_questions)
-            if related:
-                with st.expander("Related Past Paper Questions"):
-                    for rq in related:
-                        st.write(
-                            f"- **{rq.get('year') or 'Unknown'} ({rq.get('marks', 0)} marks):** "
-                            f"{rq.get('question_text', '')}"
-                        )
-            save_chat_message(
-                conn,
-                subject_id,
-                "assistant",
-                formatted,
-                notice=str(res.get("notice", "")),
-                citations=list(res.get("citation_labels", [])),
-            )
+            try:
+                res = answer_question(
+                    conn, subject_id, prompt, depth=depth.lower(), settings=settings
+                )
+            except (OllamaError, ValueError) as exc:
+                st.error(
+                    f"Could not generate answer right now ({exc}). "
+                    "Make sure Ollama is running locally."
+                )
+                res = None
+
+            if res is not None:
+                formatted = format_tutor_answer(res)
+                if res.get("notice"):
+                    st.warning(res["notice"])
+                st.markdown(formatted)
+                if res.get("citation_labels"):
+                    st.caption("Sources: " + ", ".join(res["citation_labels"]))
+                related = find_related_questions(prompt, subject_questions)
+                if related:
+                    with st.expander("Related Past Paper Questions"):
+                        for rq in related:
+                            st.write(
+                                f"- **{rq.get('year') or 'Unknown'} "
+                                f"({rq.get('marks', 0)} marks):** "
+                                f"{rq.get('question_text', '')}"
+                            )
+                save_chat_message(
+                    conn,
+                    subject_id,
+                    "assistant",
+                    formatted,
+                    notice=str(res.get("notice", "")),
+                    citations=list(res.get("citation_labels", [])),
+                )
 
     conn.close()
 
