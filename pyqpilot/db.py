@@ -1,5 +1,6 @@
 """SQLite database connection and schema management for PYQPilot."""
 
+import json
 import sqlite3
 from pathlib import Path
 
@@ -75,6 +76,13 @@ def init_db(conn: sqlite3.Connection) -> None:
             question_type TEXT NOT NULL DEFAULT 'unknown',
             is_reviewed INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS patterns (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NOT NULL UNIQUE REFERENCES subjects(id) ON DELETE CASCADE,
+            pattern_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         """
     )
@@ -343,3 +351,31 @@ def update_question_topic(
     """Assign or clear a topic_id on a question."""
     conn.execute("UPDATE questions SET topic_id = ? WHERE id = ?", (topic_id, question_id))
     conn.commit()
+
+
+def save_pattern(
+    conn: sqlite3.Connection, subject_id: int, pattern_data: dict[str, object]
+) -> None:
+    """Save or update the exam pattern JSON for a subject."""
+    payload = json.dumps(pattern_data)
+    conn.execute(
+        """
+        INSERT INTO patterns (subject_id, pattern_json)
+        VALUES (?, ?)
+        ON CONFLICT(subject_id)
+        DO UPDATE SET pattern_json = excluded.pattern_json, updated_at = CURRENT_TIMESTAMP
+        """,
+        (subject_id, payload),
+    )
+    conn.commit()
+
+
+def get_pattern(conn: sqlite3.Connection, subject_id: int) -> dict[str, object] | None:
+    """Load the saved exam pattern JSON for a subject, or None."""
+    row = conn.execute(
+        "SELECT pattern_json FROM patterns WHERE subject_id = ?",
+        (subject_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    return dict(json.loads(str(row["pattern_json"])))
