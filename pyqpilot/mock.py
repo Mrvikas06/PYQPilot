@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from pyqpilot.config import Settings
-from pyqpilot.llm import generate_text
+from pyqpilot.llm import OllamaError, generate_text
 
 
 @dataclass
@@ -336,6 +336,54 @@ def generate_slot_with_retry(
         except (ValueError, json.JSONDecodeError) as exc:
             last_error = exc
     raise ValueError(f"Failed after {max_retries + 1} attempts: {last_error}")
+
+
+def _fallback_question_text(slot: dict[str, Any]) -> str:
+    topic = str(slot.get("topic_name", "the topic"))
+    marks = slot.get("marks", 5)
+    if slot.get("question_type") == "short":
+        return f"Briefly explain {topic} with an example. ({marks} marks)"
+    return f"Explain {topic} in detail with architecture/algorithm and examples. ({marks} marks)"
+
+
+def build_mock_paper(
+    pattern: PaperPattern,
+    ranked_topics: list[dict[str, Any]],
+    subject_name: str,
+    settings: Settings | None = None,
+    use_cache: bool = True,
+) -> dict[str, Any]:
+    """Generate a complete mock paper with timeout/error fallback per slot."""
+    ok, err = pattern.validate()
+    if not ok:
+        raise ValueError(err)
+
+    slots = allocate_paper_slots(pattern, ranked_topics)
+    generated: list[dict[str, Any]] = []
+    warnings: list[str] = []
+
+    for slot in slots:
+        try:
+            item = generate_slot_with_retry(
+                slot, subject_name, settings=settings, use_cache=use_cache
+            )
+            item["is_fallback"] = False
+        except (OllamaError, ValueError) as exc:
+            item = dict(slot)
+            item["question_text"] = _fallback_question_text(slot)
+            item["is_fallback"] = True
+            warnings.append(f"Q{slot['question_number']}: used fallback ({exc})")
+        generated.append(item)
+
+    paired = pair_choice_questions(generated)
+    return {
+        "pattern_name": pattern.name,
+        "total_marks": pattern.total_marks,
+        "duration_minutes": pattern.duration_minutes,
+        "subject_name": subject_name,
+        "questions": paired,
+        "warnings": warnings,
+    }
 
 
 def pair_choice_questions(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
