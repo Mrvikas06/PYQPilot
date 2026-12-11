@@ -249,9 +249,29 @@ def generate_slot_question(
         settings=settings,
     )
     parsed = parse_generated_question(raw)
+    ok, reason = is_valid_mock_question(parsed["question_text"], float(slot.get("marks", 0)))
+    if not ok:
+        raise ValueError(reason)
     result = dict(slot)
     result["question_text"] = parsed["question_text"]
     return result
+
+
+_BAD_PHRASES = ("as an ai", "i cannot", "sorry,", "answer:", "solution:", "[insert")
+
+
+def is_valid_mock_question(question_text: str, marks: float) -> tuple[bool, str]:
+    """Reject empty, placeholder, or answer-leaking generated questions."""
+    text = question_text.strip()
+    if len(text) < 15:
+        return False, "Generated question is too short."
+    lower = text.lower()
+    for phrase in _BAD_PHRASES:
+        if phrase in lower:
+            return False, f"Generated question contains disallowed phrase '{phrase}'."
+    if marks >= 10 and len(text.split()) < 4:
+        return False, "Long-answer question is too vague."
+    return True, ""
 
 
 def parse_generated_question(raw_output: str) -> dict[str, Any]:
