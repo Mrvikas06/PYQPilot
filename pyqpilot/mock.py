@@ -153,6 +153,18 @@ def allocate_paper_slots(
             {"topic_id": None, "topic_name": "General Syllabus", "unit_number": 1, "score": 0}
         ]
 
+    # Deduplicate topic_ids while preserving unit-balanced order.
+    deduped: list[dict[str, Any]] = []
+    seen_ids: set[int] = set()
+    for topic in chosen:
+        tid = topic.get("topic_id")
+        if tid is not None and int(tid) in seen_ids:
+            continue
+        if tid is not None:
+            seen_ids.add(int(tid))
+        deduped.append(topic)
+    chosen = deduped or chosen
+
     slots: list[dict[str, Any]] = []
     q_counter = 1
     topic_idx = 0

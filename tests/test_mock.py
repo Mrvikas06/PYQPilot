@@ -66,3 +66,5 @@ def test_allocate_paper_slots_matches_pattern_marks_and_balances_units() -> None
     assert len(slots) == 13
     assert counted_marks == 75.0
     assert units_covered == {1, 2, 3, 4}
+    topic_ids = [s["topic_id"] for s in slots]
+    assert len(topic_ids) == len(set(topic_ids))
