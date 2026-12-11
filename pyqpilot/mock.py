@@ -192,3 +192,32 @@ def allocate_paper_slots(
             )
             q_counter += 1
     return slots
+
+
+def build_question_prompt(
+    subject_name: str,
+    topic_name: str,
+    question_type: str,
+    marks: float,
+    past_examples: list[str] | None = None,
+) -> tuple[str, str]:
+    """Build system and user prompts for generating one university exam question."""
+    system = (
+        "You are a B.Tech CSE exam setter for Gurugram University. "
+        "Return ONLY valid JSON with keys: question_text (string), marks (number), "
+        "question_type (string). Do not include answers or markdown fences."
+    )
+    examples_block = ""
+    if past_examples:
+        snippets = "\n".join(f"- {ex[:160]}" for ex in past_examples[:3])
+        examples_block = f"\nStyle reference from past papers:\n{snippets}\n"
+
+    user = (
+        f"Subject: {subject_name}\n"
+        f"Topic: {topic_name}\n"
+        f"Question type: {question_type}\n"
+        f"Marks: {marks}\n"
+        f"{examples_block}"
+        "Write one clear, exam-ready question matching this mark weight."
+    )
+    return system, user
