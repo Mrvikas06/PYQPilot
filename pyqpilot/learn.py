@@ -272,6 +272,29 @@ def outside_knowledge_notice(used_outside_knowledge: bool, has_citations: bool) 
     return ""
 
 
+def find_related_questions(
+    query: str,
+    questions: list[dict[str, Any]],
+    limit: int = 3,
+) -> list[dict[str, Any]]:
+    """Find past-paper questions sharing keywords with the student's query."""
+    q_tokens = set(re.findall(r"[a-zA-Z0-9]+", query.lower())) - _FTS_STOPWORDS
+    if not q_tokens:
+        return []
+
+    scored: list[tuple[int, dict[str, Any]]] = []
+    for item in questions:
+        text_tokens = set(
+            re.findall(r"[a-zA-Z0-9]+", str(item.get("question_text", "")).lower())
+        )
+        overlap = len(q_tokens & text_tokens)
+        if overlap > 0:
+            scored.append((overlap, item))
+
+    scored.sort(key=lambda pair: (-pair[0], -(int(pair[1].get("year") or 0))))
+    return [pair[1] for pair in scored[:limit]]
+
+
 def format_citations(chunks: list[dict[str, Any]]) -> list[str]:
     """Return deduplicated 'file_name — p. N' citation labels in order."""
     labels: list[str] = []

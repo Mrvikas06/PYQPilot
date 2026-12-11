@@ -15,7 +15,13 @@ from pyqpilot.db import (
     list_topics_for_subject,
     save_chat_message,
 )
-from pyqpilot.learn import answer_question, format_tutor_answer, ingest_note, validate_note_upload
+from pyqpilot.learn import (
+    answer_question,
+    find_related_questions,
+    format_tutor_answer,
+    ingest_note,
+    validate_note_upload,
+)
 from pyqpilot.predict import rank_topics
 
 
@@ -112,6 +118,14 @@ def main() -> None:
             st.markdown(formatted)
             if res.get("citation_labels"):
                 st.caption("Sources: " + ", ".join(res["citation_labels"]))
+            related = find_related_questions(prompt, subject_questions)
+            if related:
+                with st.expander("Related Past Paper Questions"):
+                    for rq in related:
+                        st.write(
+                            f"- **{rq.get('year') or 'Unknown'} ({rq.get('marks', 0)} marks):** "
+                            f"{rq.get('question_text', '')}"
+                        )
             save_chat_message(
                 conn,
                 subject_id,
