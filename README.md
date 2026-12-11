@@ -38,3 +38,11 @@ Topics are ranked using five normalized signals (0–1):
 
 The **Backtest** holds out the latest exam year, ranks topics using only earlier years, and compares Top-K hit rate against a plain frequency-count baseline.
 
+## Mock Paper Flow
+
+1. Configure or customize the exam pattern (sections, marks, attempt vs. pool count, internal OR choices) on **Mock Paper Builder**.
+2. Topics are picked from the ranked predictions using round-robin unit balance without repeating topics.
+3. Local Ollama generates each question in JSON format with validation, retries, per-slot timeout fallback, and paper-level caching.
+4. Preview the paper, inspect topic selection reasons, regenerate any single question, manage saved mocks, or export to `.md`.
+
+
