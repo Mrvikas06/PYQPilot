@@ -111,3 +111,26 @@ def test_answer_question_returns_deduplicated_citations(tmp_path: Path) -> None:
     assert "Slow start doubles" in rendered
     assert "Simple Example" in rendered
     assert format_citations([{"file_name": "a.pdf", "page_number": 2}] * 2) == ["a.pdf — p. 2"]
+
+
+def test_answer_question_handles_empty_note_results(tmp_path: Path) -> None:
+    """Empty search results clearly flag outside knowledge instead of failing."""
+    conn = get_connection(tmp_path / "test.db")
+    init_db(conn)
+    sid = ensure_subject(conn, "CN", "Computer Networks", "Gurugram University", 5)
+
+    cfg = Settings("http://localhost:11434", "qwen2.5:7b", 10, tmp_path, tmp_path / "t.db", "GU", 5)
+    fake_json = json.dumps(
+        {
+            "explanation": "BGP is an inter-domain routing protocol.",
+            "example": "AS 100 exchanges prefixes with AS 200.",
+            "used_outside_knowledge": True,
+        }
+    )
+    with patch("pyqpilot.learn.generate_text", return_value=fake_json):
+        res = answer_question(conn, sid, "Explain BGP", settings=cfg)
+    conn.close()
+
+    assert res["citation_labels"] == []
+    assert res["used_outside_knowledge"] is True
+    assert "Outside your notes" in res["notice"]

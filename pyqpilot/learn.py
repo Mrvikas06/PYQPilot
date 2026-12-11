@@ -232,6 +232,15 @@ def answer_question(
     use_cache: bool = True,
 ) -> dict[str, Any]:
     """Answer a student question using indexed notes and local Ollama."""
+    if not question.strip():
+        return {
+            "explanation": "Please enter a question to study.",
+            "example": "",
+            "citations": [],
+            "citation_labels": [],
+            "used_outside_knowledge": False,
+            "notice": "",
+        }
     hits = search_notes(conn, subject_id, question, limit=5)
     context = build_answer_context(hits)
     system, user = build_tutor_prompt(question, context, depth=depth)
