@@ -181,3 +181,17 @@ def build_tutor_prompt(
         f"Student Question: {question.strip()}"
     )
     return system, user
+
+
+def build_answer_context(chunks: list[dict[str, Any]], max_chars: int = 3500) -> str:
+    """Format retrieved note chunks with file and page labels within a char budget."""
+    parts: list[str] = []
+    total = 0
+    for chunk in chunks:
+        source = f"[{chunk.get('file_name', 'note')}, p. {chunk.get('page_number', 1)}]"
+        entry = f"{source}\n{str(chunk.get('content', '')).strip()}"
+        if total + len(entry) > max_chars and parts:
+            break
+        parts.append(entry)
+        total += len(entry)
+    return "\n\n".join(parts)
