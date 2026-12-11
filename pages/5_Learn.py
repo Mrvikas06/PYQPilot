@@ -4,6 +4,7 @@ import streamlit as st
 
 from pyqpilot.config import load_settings
 from pyqpilot.db import (
+    clear_chat_messages,
     delete_note,
     get_connection,
     init_db,
@@ -31,8 +32,12 @@ def main() -> None:
         return
 
     subject_map = {f"{s['code']} — {s['name']}": int(s["id"]) for s in subjects}
-    selected_label = st.selectbox("Subject", options=list(subject_map.keys()))
+    c_subj, c_clear = st.columns([4, 1])
+    selected_label = c_subj.selectbox("Subject", options=list(subject_map.keys()))
     subject_id = subject_map[selected_label]
+    if c_clear.button("Clear Chat"):
+        clear_chat_messages(conn, subject_id)
+        st.rerun()
 
     with st.expander("Upload & Manage Study Notes"):
         note_files = st.file_uploader(

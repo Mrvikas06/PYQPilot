@@ -622,3 +622,9 @@ def list_chat_messages(conn: sqlite3.Connection, subject_id: int) -> list[dict[s
         }
         for row in rows
     ]
+
+
+def clear_chat_messages(conn: sqlite3.Connection, subject_id: int) -> None:
+    """Delete saved tutor chat messages for a subject."""
+    conn.execute("DELETE FROM chat_messages WHERE subject_id = ?", (subject_id,))
+    conn.commit()
