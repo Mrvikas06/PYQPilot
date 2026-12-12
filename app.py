@@ -1,5 +1,7 @@
 """PYQPilot Streamlit home dashboard and entrypoint."""
 
+import sqlite3
+
 import streamlit as st
 
 from pyqpilot.config import load_settings
@@ -8,8 +10,8 @@ from pyqpilot.llm import check_ollama_health
 from pyqpilot.ui import apply_base_layout
 
 
-def _count_rows(conn: object, table: str) -> int:
-    row = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()  # type: ignore[attr-defined]
+def _count_rows(conn: sqlite3.Connection, table: str) -> int:
+    row = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()
     return int(row[0]) if row else 0
 
 
