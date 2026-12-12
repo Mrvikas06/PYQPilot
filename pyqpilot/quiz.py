@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 from pyqpilot.config import Settings
-from pyqpilot.llm import generate_text
+from pyqpilot.llm import OllamaError, generate_text
 
 
 def build_quiz_prompt(
@@ -99,3 +99,46 @@ def grade_choice_answer(correct_answer: str, user_answer: str) -> dict[str, Any]
         "is_correct": is_correct,
         "score": 1.0 if is_correct else 0.0,
     }
+
+
+def grade_written_answer(
+    question_text: str,
+    expected_answer: str,
+    user_answer: str,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    """Grade a written quiz answer using local Ollama with safe fallback."""
+    if not user_answer.strip():
+        return {"is_correct": False, "score": 0.0, "feedback": "No answer provided."}
+
+    system = (
+        "You grade B.Tech exam answers fairly. Return ONLY valid JSON with keys: "
+        "score (number between 0 and 1), is_correct (boolean, true if score >= 0.6), "
+        "feedback (1-2 sentence explanation)."
+    )
+    prompt = (
+        f"Question: {question_text}\n"
+        f"Reference Answer: {expected_answer}\n"
+        f"Student Answer: {user_answer}\n"
+    )
+    try:
+        raw = generate_text(
+            prompt=prompt,
+            system=system,
+            json_mode=True,
+            use_cache=True,
+            settings=settings,
+        )
+        data = json.loads(raw)
+        score = max(0.0, min(1.0, float(data.get("score", 0.0))))
+        return {
+            "is_correct": bool(data.get("is_correct", score >= 0.6)),
+            "score": round(score, 2),
+            "feedback": str(data.get("feedback", "")).strip(),
+        }
+    except (OllamaError, ValueError, TypeError):
+        return {
+            "is_correct": False,
+            "score": 0.0,
+            "feedback": "Could not auto-grade right now; compare with reference answer.",
+        }
