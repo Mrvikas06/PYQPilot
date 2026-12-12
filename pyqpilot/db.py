@@ -757,3 +757,43 @@ def get_exam_date(conn: sqlite3.Connection, subject_id: int) -> str | None:
         (subject_id,),
     ).fetchone()
     return str(row["exam_date"]) if row is not None else None
+
+
+def save_revision_tasks(
+    conn: sqlite3.Connection,
+    subject_id: int,
+    tasks: list[dict[str, object]],
+) -> None:
+    """Replace pending revision tasks for a subject with a freshly built plan."""
+    conn.execute("DELETE FROM revision_tasks WHERE subject_id = ?", (subject_id,))
+    rows = [
+        (
+            subject_id,
+            t.get("topic_id"),
+            str(t.get("topic_name", "")),
+            str(t.get("task_date", "")),
+            int(bool(t.get("done", False))),
+        )
+        for t in tasks
+    ]
+    conn.executemany(
+        """
+        INSERT INTO revision_tasks (subject_id, topic_id, topic_name, task_date, done)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        rows,
+    )
+    conn.commit()
+
+
+def list_revision_tasks(conn: sqlite3.Connection, subject_id: int) -> list[sqlite3.Row]:
+    """Return revision tasks for a subject ordered by date."""
+    return conn.execute(
+        """
+        SELECT id, topic_id, topic_name, task_date, done
+        FROM revision_tasks
+        WHERE subject_id = ?
+        ORDER BY task_date, id
+        """,
+        (subject_id,),
+    ).fetchall()

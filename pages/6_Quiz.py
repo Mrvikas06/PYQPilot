@@ -1,26 +1,37 @@
 """Topic quizzes, grading, mastery tracking, and daily revision planner."""
 
 import json
+from datetime import date, timedelta
 
 import streamlit as st
 
 from pyqpilot.config import load_settings
 from pyqpilot.db import (
     get_connection,
+    get_exam_date,
     init_db,
     list_attempts,
+    list_revision_tasks,
+    list_subject_questions,
     list_subjects,
     list_topics_for_subject,
     override_attempt_grade,
     save_attempt,
+    save_exam_date,
+    save_revision_tasks,
 )
 from pyqpilot.llm import OllamaError
+from pyqpilot.predict import rank_topics
 from pyqpilot.quiz import (
+    build_revision_plan,
+    compute_topic_mastery,
     find_weak_topics,
     format_attempt_feedback,
     generate_topic_quiz,
     grade_choice_answer,
     grade_written_answer,
+    is_past_exam_date,
+    rank_revision_topics,
 )
 
 
@@ -165,6 +176,31 @@ def main() -> None:
         st.session_state["active_quiz"] = retry_items
         st.session_state.pop("active_quiz_results", None)
         st.rerun()
+
+    st.subheader("Daily Revision Plan")
+    saved_exam = get_exam_date(conn, subject_id)
+    default_exam = (
+        date.fromisoformat(saved_exam) if saved_exam else date.today() + timedelta(days=14)
+    )
+    c_date, c_btn = st.columns([2, 1])
+    exam_date = c_date.date_input("Exam Date", value=default_exam)
+    if is_past_exam_date(exam_date):
+        st.warning("Exam date is in the past — scheduling urgent review for today.")
+
+    if c_btn.button("Build / Update Plan"):
+        save_exam_date(conn, subject_id, exam_date.isoformat())
+        subject_questions = [dict(r) for r in list_subject_questions(conn, subject_id)]
+        ranked = rank_topics(subject_questions, topics)
+        mastery = compute_topic_mastery(attempts, topics)
+        rev_topics = rank_revision_topics(ranked, mastery)
+        plan = build_revision_plan(rev_topics, exam_date=exam_date)
+        save_revision_tasks(conn, subject_id, plan)
+        st.success(f"Built {len(plan)} daily revision tasks.")
+
+    tasks = list_revision_tasks(conn, subject_id)
+    for task in tasks:
+        status = "✅" if task["done"] else "⬜"
+        st.write(f"{status} **{task['task_date']}** — {task['topic_name']}")
 
     conn.close()
 
