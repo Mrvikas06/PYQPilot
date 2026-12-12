@@ -51,5 +51,13 @@ The **Backtest** holds out the latest exam year, ranks topics using only earlier
 2. Ask any question or click a top-ranked topic pill, choose answer depth (`Quick`, `Standard`, `Deep`), and get an explanation plus a simple example.
 3. Answers cite exact `file_name — p. N` sources, link related past-paper questions, and clearly label any answer not found in your uploaded notes.
 
+## Quiz & Revision Flow
+
+1. On **Quiz & Revision Planner** (`pages/6_Quiz.py`), pick a topic and generate a mixed MCQ + written quiz using local Ollama.
+2. MCQs auto-grade immediately; written answers are graded by Ollama with a one-click manual override and feedback on wrong answers.
+3. Quiz attempts compute per-topic mastery and flag weak topics; wrong answers raise a topic's priority when you build or update the daily revision plan toward your exam date.
+4. Track your study streak, mastery bar chart, retry missed questions, reschedule overdue tasks, or reset subject progress anytime.
+
+
 
 
