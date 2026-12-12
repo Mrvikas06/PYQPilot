@@ -92,10 +92,9 @@ def main() -> None:
                 st.markdown(f"**Q{idx}. {q['question_text']}**")
                 if q["question_type"] == "mcq" and q.get("options"):
                     ans = st.radio(
-                        f"Choose answer for Q{idx}",
+                        f"Select answer for Q{idx}",
                         options=q["options"],
                         key=f"quiz_ans_{idx}",
-                        label_visibility="collapsed",
                     )
                 else:
                     ans = st.text_area(

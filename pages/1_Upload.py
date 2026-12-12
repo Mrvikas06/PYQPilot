@@ -59,9 +59,10 @@ def main() -> None:
         exam_session = st.text_input("Session (optional)", placeholder="e.g. Dec 2024")
 
     uploaded_files = st.file_uploader(
-        "Choose PYQ PDF files",
+        "Choose PYQ PDF files (max 25 MB each)",
         type=["pdf"],
         accept_multiple_files=True,
+        help="Upload digital or scanned question paper PDFs.",
     )
 
     if st.button("Process Uploaded Papers", type="primary", disabled=not uploaded_files):
