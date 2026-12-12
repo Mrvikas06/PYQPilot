@@ -52,6 +52,31 @@ def main() -> None:
         except (OllamaError, ValueError) as exc:
             st.error(f"Could not generate quiz ({exc}). Make sure Ollama is running locally.")
 
+    active_quiz = st.session_state.get("active_quiz")
+    if active_quiz:
+        with st.form("quiz_form"):
+            answers: list[str] = []
+            for idx, q in enumerate(active_quiz, start=1):
+                st.markdown(f"**Q{idx}. {q['question_text']}**")
+                if q["question_type"] == "mcq" and q.get("options"):
+                    ans = st.radio(
+                        f"Choose answer for Q{idx}",
+                        options=q["options"],
+                        key=f"quiz_ans_{idx}",
+                        label_visibility="collapsed",
+                    )
+                else:
+                    ans = st.text_area(
+                        f"Write answer for Q{idx}",
+                        key=f"quiz_ans_{idx}",
+                        height=80,
+                    )
+                answers.append(str(ans or ""))
+            submitted = st.form_submit_button("Submit Answers", type="primary")
+            if submitted:
+                st.session_state["active_quiz_answers"] = answers
+                st.info("Answers captured — grading will run here.")
+
     conn.close()
 
 
