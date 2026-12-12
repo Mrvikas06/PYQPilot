@@ -5,6 +5,7 @@ import streamlit as st
 from pyqpilot.config import load_settings
 from pyqpilot.db import get_connection, init_db, list_subjects
 from pyqpilot.llm import check_ollama_health
+from pyqpilot.ui import apply_base_layout
 
 
 def _count_rows(conn: object, table: str) -> int:
@@ -16,6 +17,7 @@ def main() -> None:
     """Render the PYQPilot home dashboard."""
     settings = load_settings()
     st.set_page_config(page_title="PYQPilot", page_icon="📘", layout="wide")
+    apply_base_layout()
     st.title("PYQPilot")
     st.caption(
         f"Local-first B.Tech CSE study agent — {settings.university} "
