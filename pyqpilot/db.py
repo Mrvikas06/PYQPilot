@@ -658,3 +658,66 @@ def override_attempt_grade(
         (int(is_correct), max(0.0, min(1.0, final_score)), attempt_id),
     )
     conn.commit()
+
+
+def save_attempt(
+    conn: sqlite3.Connection,
+    subject_id: int,
+    topic_id: int | None,
+    question: dict[str, object],
+    user_answer: str,
+    is_correct: bool,
+    score: float,
+    explanation: str = "",
+) -> int:
+    """Save a graded quiz attempt and return its id."""
+    cur = conn.execute(
+        """
+        INSERT INTO attempts (
+            subject_id, topic_id, question_text, question_type, options_json,
+            correct_answer, user_answer, is_correct, score, explanation
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            subject_id,
+            topic_id,
+            str(question.get("question_text", "")),
+            str(question.get("question_type", "written")),
+            json.dumps(question.get("options", [])),
+            str(question.get("correct_answer", "")),
+            user_answer,
+            int(is_correct),
+            float(score),
+            explanation,
+        ),
+    )
+    conn.commit()
+    assert cur.lastrowid is not None
+    return int(cur.lastrowid)
+
+
+def list_attempts(conn: sqlite3.Connection, subject_id: int) -> list[sqlite3.Row]:
+    """Return quiz attempts for a subject newest-first."""
+    return conn.execute(
+        """
+        SELECT
+            a.id,
+            a.topic_id,
+            t.name AS topic_name,
+            a.question_text,
+            a.question_type,
+            a.options_json,
+            a.correct_answer,
+            a.user_answer,
+            a.is_correct,
+            a.score,
+            a.explanation,
+            a.attempted_at
+        FROM attempts a
+        LEFT JOIN topics t ON t.id = a.topic_id
+        WHERE a.subject_id = ?
+        ORDER BY a.id DESC
+        """,
+        (subject_id,),
+    ).fetchall()

@@ -3,9 +3,21 @@
 import streamlit as st
 
 from pyqpilot.config import load_settings
-from pyqpilot.db import get_connection, init_db, list_subjects, list_topics_for_subject
+from pyqpilot.db import (
+    get_connection,
+    init_db,
+    list_subjects,
+    list_topics_for_subject,
+    override_attempt_grade,
+    save_attempt,
+)
 from pyqpilot.llm import OllamaError
-from pyqpilot.quiz import generate_topic_quiz
+from pyqpilot.quiz import (
+    format_attempt_feedback,
+    generate_topic_quiz,
+    grade_choice_answer,
+    grade_written_answer,
+)
 
 
 def main() -> None:
@@ -74,8 +86,53 @@ def main() -> None:
                 answers.append(str(ans or ""))
             submitted = st.form_submit_button("Submit Answers", type="primary")
             if submitted:
-                st.session_state["active_quiz_answers"] = answers
-                st.info("Answers captured — grading will run here.")
+                topic_meta = st.session_state.get("active_quiz_topic") or selected_topic
+                results = []
+                for q, ans in zip(active_quiz, answers, strict=False):
+                    if q["question_type"] == "mcq":
+                        res = grade_choice_answer(str(q.get("correct_answer", "")), ans)
+                    else:
+                        res = grade_written_answer(
+                            str(q.get("question_text", "")),
+                            str(q.get("correct_answer", "")),
+                            ans,
+                            settings=settings,
+                        )
+                    fb = format_attempt_feedback(q, res)
+                    attempt_id = save_attempt(
+                        conn,
+                        subject_id,
+                        int(topic_meta["id"]),
+                        q,
+                        ans,
+                        bool(res["is_correct"]),
+                        float(res["score"]),
+                        fb,
+                    )
+                    results.append(
+                        {
+                            "attempt_id": attempt_id,
+                            "question": q["question_text"],
+                            "is_correct": bool(res["is_correct"]),
+                            "score": float(res["score"]),
+                            "feedback": fb,
+                        }
+                    )
+                st.session_state["active_quiz_results"] = results
+
+    quiz_results = st.session_state.get("active_quiz_results")
+    if quiz_results:
+        st.subheader("Quiz Results")
+        for idx, res in enumerate(quiz_results, start=1):
+            badge = "✅ Correct" if res["is_correct"] else "❌ Needs review"
+            st.markdown(f"**Q{idx}: {badge} ({res['score']:.0%})** — {res['feedback']}")
+            if not res["is_correct"] and st.button(
+                f"Override Q{idx} as Correct", key=f"ovr_{res['attempt_id']}"
+            ):
+                override_attempt_grade(conn, int(res["attempt_id"]), is_correct=True, score=1.0)
+                res["is_correct"] = True
+                res["score"] = 1.0
+                st.rerun()
 
     conn.close()
 
