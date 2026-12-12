@@ -6,6 +6,7 @@ from pyqpilot.config import load_settings
 from pyqpilot.db import (
     get_connection,
     init_db,
+    list_attempts,
     list_subjects,
     list_topics_for_subject,
     override_attempt_grade,
@@ -13,6 +14,7 @@ from pyqpilot.db import (
 )
 from pyqpilot.llm import OllamaError
 from pyqpilot.quiz import (
+    find_weak_topics,
     format_attempt_feedback,
     generate_topic_quiz,
     grade_choice_answer,
@@ -133,6 +135,18 @@ def main() -> None:
                 res["is_correct"] = True
                 res["score"] = 1.0
                 st.rerun()
+
+    attempts = [dict(r) for r in list_attempts(conn, subject_id)]
+    weak = find_weak_topics(attempts, topics)
+    st.subheader("Weak Topics")
+    if not weak:
+        st.info("No weak topics flagged yet. Take a quiz above to track mastery.")
+    else:
+        for item in weak:
+            st.warning(
+                f"Unit {item['unit_number']}: **{item['topic_name']}** — "
+                f"Mastery: {item['mastery']:.0%}"
+            )
 
     conn.close()
 
