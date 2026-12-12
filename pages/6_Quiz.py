@@ -3,6 +3,7 @@
 import json
 from datetime import date, timedelta
 
+import pandas as pd
 import streamlit as st
 
 from pyqpilot.config import load_settings
@@ -213,6 +214,20 @@ def main() -> None:
         )
         if checked != bool(task["done"]):
             set_task_done(conn, int(task["id"]), checked)
+
+    if attempts:
+        st.subheader("Mastery Progress")
+        mastery_map = compute_topic_mastery(attempts, topics)
+        chart_df = pd.DataFrame(
+            [
+                {
+                    "Topic": str(t["name"]),
+                    "Mastery (%)": round(mastery_map.get(int(t["id"]), 0.0) * 100, 1),
+                }
+                for t in topics
+            ]
+        ).set_index("Topic")
+        st.bar_chart(chart_df)
 
     conn.close()
 
