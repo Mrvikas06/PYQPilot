@@ -20,7 +20,7 @@ from pyqpilot.ingest import (
     validate_pdf_upload,
 )
 from pyqpilot.llm import OllamaError, check_ollama_health
-from pyqpilot.ui import apply_base_layout, show_empty_state
+from pyqpilot.ui import apply_base_layout, friendly_ollama_error, show_empty_state
 
 DEFAULT_SUBJECTS = [
     ("CN", "Computer Networks"),
@@ -98,7 +98,7 @@ def main() -> None:
                 mode = "OCR" if ocr_used else "PDF text"
                 st.success(f"{uploaded.name}: extracted {count} questions via {mode}.")
             except (OllamaError, RuntimeError) as exc:
-                st.error(f"{uploaded.name}: {exc}")
+                st.error(f"{uploaded.name}: {friendly_ollama_error(exc)}")
 
     st.subheader("Uploaded Papers")
     papers = list_papers(conn)

@@ -32,3 +32,13 @@ def apply_base_layout() -> None:
 def show_empty_state(title: str, hint: str) -> None:
     """Render a clear, helpful empty-state message with next-step guidance."""
     st.info(f"**{title}** — {hint}")
+
+
+def friendly_ollama_error(exc: Exception) -> str:
+    """Convert raw Ollama/network errors into short, actionable guidance."""
+    msg = str(exc).lower()
+    if "timed out" in msg or "timeout" in msg:
+        return "Local model timed out. Try a smaller model or raise OLLAMA_TIMEOUT_SECONDS in .env."
+    if "connection" in msg or "reach" in msg or "refused" in msg:
+        return "Ollama appears offline. Start Ollama locally and verify OLLAMA_BASE_URL in .env."
+    return f"Local model error: {exc}"
