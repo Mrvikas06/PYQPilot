@@ -158,6 +158,20 @@ def init_db(conn: sqlite3.Connection) -> None:
             explanation TEXT NOT NULL DEFAULT '',
             attempted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+
+        CREATE TABLE IF NOT EXISTS exam_settings (
+            subject_id INTEGER PRIMARY KEY REFERENCES subjects(id) ON DELETE CASCADE,
+            exam_date TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS revision_tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+            topic_id INTEGER REFERENCES topics(id) ON DELETE SET NULL,
+            topic_name TEXT NOT NULL,
+            task_date TEXT NOT NULL,
+            done INTEGER NOT NULL DEFAULT 0
+        );
         """
     )
     conn.commit()
@@ -721,3 +735,25 @@ def list_attempts(conn: sqlite3.Connection, subject_id: int) -> list[sqlite3.Row
         """,
         (subject_id,),
     ).fetchall()
+
+
+def save_exam_date(conn: sqlite3.Connection, subject_id: int, exam_date_iso: str) -> None:
+    """Save or update the target exam date (YYYY-MM-DD) for a subject."""
+    conn.execute(
+        """
+        INSERT INTO exam_settings (subject_id, exam_date)
+        VALUES (?, ?)
+        ON CONFLICT(subject_id) DO UPDATE SET exam_date = excluded.exam_date
+        """,
+        (subject_id, exam_date_iso),
+    )
+    conn.commit()
+
+
+def get_exam_date(conn: sqlite3.Connection, subject_id: int) -> str | None:
+    """Return the saved exam date (YYYY-MM-DD) for a subject, or None."""
+    row = conn.execute(
+        "SELECT exam_date FROM exam_settings WHERE subject_id = ?",
+        (subject_id,),
+    ).fetchone()
+    return str(row["exam_date"]) if row is not None else None
