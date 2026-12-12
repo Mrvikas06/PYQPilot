@@ -1,5 +1,11 @@
 """Topic quiz generation, grading, mastery scoring, and revision planning."""
 
+import json
+from typing import Any
+
+from pyqpilot.config import Settings
+from pyqpilot.llm import generate_text
+
 
 def build_quiz_prompt(
     topic_name: str,
@@ -22,3 +28,25 @@ def build_quiz_prompt(
         "Keep questions clear, concise, and exam-relevant."
     )
     return system, user
+
+
+def generate_topic_quiz(
+    topic_name: str,
+    count: int = 4,
+    context: str = "",
+    settings: Settings | None = None,
+    use_cache: bool = True,
+) -> list[dict[str, Any]]:
+    """Generate a list of quiz questions for a topic using local Ollama."""
+    system, user = build_quiz_prompt(topic_name, count=count, context=context)
+    raw = generate_text(
+        prompt=user,
+        system=system,
+        json_mode=True,
+        use_cache=use_cache,
+        settings=settings,
+    )
+    data = json.loads(raw)
+    if isinstance(data, dict) and isinstance(data.get("questions"), list):
+        return [item for item in data["questions"] if isinstance(item, dict)]
+    return []
