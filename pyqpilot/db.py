@@ -803,3 +803,17 @@ def set_task_done(conn: sqlite3.Connection, task_id: int, done: bool) -> None:
     """Toggle completion status on a revision task."""
     conn.execute("UPDATE revision_tasks SET done = ? WHERE id = ?", (int(done), task_id))
     conn.commit()
+
+
+def reschedule_missed_tasks(conn: sqlite3.Connection, subject_id: int, today_iso: str) -> int:
+    """Move overdue incomplete revision tasks to today_iso and return updated count."""
+    cur = conn.execute(
+        """
+        UPDATE revision_tasks
+        SET task_date = ?
+        WHERE subject_id = ? AND done = 0 AND task_date < ?
+        """,
+        (today_iso, subject_id, today_iso),
+    )
+    conn.commit()
+    return cur.rowcount

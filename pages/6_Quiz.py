@@ -16,6 +16,7 @@ from pyqpilot.db import (
     list_subjects,
     list_topics_for_subject,
     override_attempt_grade,
+    reschedule_missed_tasks,
     save_attempt,
     save_exam_date,
     save_revision_tasks,
@@ -199,6 +200,11 @@ def main() -> None:
         st.success(f"Built {len(plan)} daily revision tasks.")
 
     tasks = list_revision_tasks(conn, subject_id)
+    if tasks and st.button("Reschedule Missed Tasks to Today"):
+        moved = reschedule_missed_tasks(conn, subject_id, date.today().isoformat())
+        st.info(f"Rescheduled {moved} missed task(s) to today.")
+        st.rerun()
+
     for task in tasks:
         checked = st.checkbox(
             f"**{task['task_date']}** — {task['topic_name']}",
