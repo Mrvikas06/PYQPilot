@@ -154,3 +154,20 @@ def format_attempt_feedback(question: dict[str, Any], result: dict[str, Any]) ->
     if reason:
         parts.append(reason)
     return " ".join(parts)
+
+
+def compute_topic_mastery(
+    attempts: list[dict[str, Any]],
+    topics: list[dict[str, Any]],
+) -> dict[int, float]:
+    """Compute a 0..1 mastery score for each syllabus topic from quiz attempts."""
+    scores_by_topic: dict[int, list[float]] = {int(t["id"]): [] for t in topics}
+    for attempt in attempts:
+        tid = attempt.get("topic_id")
+        if tid is not None and int(tid) in scores_by_topic:
+            scores_by_topic[int(tid)].append(float(attempt.get("score", 0.0) or 0.0))
+
+    mastery: dict[int, float] = {}
+    for tid, vals in scores_by_topic.items():
+        mastery[tid] = round(sum(vals) / len(vals), 3) if vals else 0.0
+    return mastery
