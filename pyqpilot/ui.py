@@ -27,3 +27,8 @@ def apply_base_layout() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+
+def show_empty_state(title: str, hint: str) -> None:
+    """Render a clear, helpful empty-state message with next-step guidance."""
+    st.info(f"**{title}** — {hint}")

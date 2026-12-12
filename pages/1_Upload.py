@@ -20,6 +20,7 @@ from pyqpilot.ingest import (
     validate_pdf_upload,
 )
 from pyqpilot.llm import OllamaError, check_ollama_health
+from pyqpilot.ui import apply_base_layout, show_empty_state
 
 DEFAULT_SUBJECTS = [
     ("CN", "Computer Networks"),
@@ -34,6 +35,7 @@ def main() -> None:
     """Render the paper upload and extraction screen."""
     settings = load_settings()
     st.set_page_config(page_title="Upload Papers — PYQPilot", page_icon="📄", layout="wide")
+    apply_base_layout()
     st.title("Upload Question Papers")
     st.caption(f"{settings.university} — Semester {settings.semester}")
 
@@ -103,7 +105,10 @@ def main() -> None:
     if papers:
         st.dataframe([dict(row) for row in papers], use_container_width=True)
     else:
-        st.info("No papers uploaded yet.")
+        show_empty_state(
+            "No papers uploaded yet",
+            "Select a subject above and upload 3–5 past PDF papers to get started.",
+        )
     conn.close()
 
 
