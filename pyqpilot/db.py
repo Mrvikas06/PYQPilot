@@ -643,3 +643,18 @@ def clear_chat_messages(conn: sqlite3.Connection, subject_id: int) -> None:
     """Delete saved tutor chat messages for a subject."""
     conn.execute("DELETE FROM chat_messages WHERE subject_id = ?", (subject_id,))
     conn.commit()
+
+
+def override_attempt_grade(
+    conn: sqlite3.Connection,
+    attempt_id: int,
+    is_correct: bool,
+    score: float | None = None,
+) -> None:
+    """Manually override an auto-graded quiz attempt."""
+    final_score = float(score) if score is not None else (1.0 if is_correct else 0.0)
+    conn.execute(
+        "UPDATE attempts SET is_correct = ?, score = ? WHERE id = ?",
+        (int(is_correct), max(0.0, min(1.0, final_score)), attempt_id),
+    )
+    conn.commit()
