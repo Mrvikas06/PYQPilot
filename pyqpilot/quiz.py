@@ -171,3 +171,27 @@ def compute_topic_mastery(
     for tid, vals in scores_by_topic.items():
         mastery[tid] = round(sum(vals) / len(vals), 3) if vals else 0.0
     return mastery
+
+
+def find_weak_topics(
+    attempts: list[dict[str, Any]],
+    topics: list[dict[str, Any]],
+    threshold: float = 0.65,
+) -> list[dict[str, Any]]:
+    """Return attempted topics scoring below mastery threshold, weakest first."""
+    mastery = compute_topic_mastery(attempts, topics)
+    attempted_ids = {int(a["topic_id"]) for a in attempts if a.get("topic_id") is not None}
+    weak: list[dict[str, Any]] = []
+    for t in topics:
+        tid = int(t["id"])
+        if tid in attempted_ids and mastery[tid] < threshold:
+            weak.append(
+                {
+                    "topic_id": tid,
+                    "topic_name": t["name"],
+                    "unit_number": t.get("unit_number", 1),
+                    "mastery": mastery[tid],
+                }
+            )
+    weak.sort(key=lambda item: item["mastery"])
+    return weak
