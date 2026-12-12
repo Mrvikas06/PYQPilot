@@ -18,6 +18,7 @@ from pyqpilot.db import (
     list_topics_for_subject,
     override_attempt_grade,
     reschedule_missed_tasks,
+    reset_subject_progress,
     save_attempt,
     save_exam_date,
     save_revision_tasks,
@@ -233,6 +234,15 @@ def main() -> None:
             ]
         ).set_index("Topic")
         st.bar_chart(chart_df)
+
+    with st.expander("Reset Subject Progress"):
+        st.caption("Deletes quiz attempts, revision tasks, and exam date for this subject only.")
+        if st.button("Confirm Reset Progress", key=f"reset_prog_{subject_id}"):
+            reset_subject_progress(conn, subject_id)
+            st.session_state.pop("active_quiz", None)
+            st.session_state.pop("active_quiz_results", None)
+            st.success("Subject progress reset.")
+            st.rerun()
 
     conn.close()
 

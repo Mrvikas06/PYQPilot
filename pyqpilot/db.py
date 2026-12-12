@@ -817,3 +817,11 @@ def reschedule_missed_tasks(conn: sqlite3.Connection, subject_id: int, today_iso
     )
     conn.commit()
     return cur.rowcount
+
+
+def reset_subject_progress(conn: sqlite3.Connection, subject_id: int) -> None:
+    """Clear quiz attempts, revision tasks, and exam date for a subject."""
+    conn.execute("DELETE FROM attempts WHERE subject_id = ?", (subject_id,))
+    conn.execute("DELETE FROM revision_tasks WHERE subject_id = ?", (subject_id,))
+    conn.execute("DELETE FROM exam_settings WHERE subject_id = ?", (subject_id,))
+    conn.commit()
