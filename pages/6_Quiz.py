@@ -236,7 +236,15 @@ def main() -> None:
 
     with st.expander("Reset Subject Progress"):
         st.caption("Deletes quiz attempts, revision tasks, and exam date for this subject only.")
-        if st.button("Confirm Reset Progress", key=f"reset_prog_{subject_id}"):
+        confirmed = st.checkbox(
+            "I understand this permanently deletes progress for this subject.",
+            key=f"confirm_reset_{subject_id}",
+        )
+        if st.button(
+            "Confirm Reset Progress",
+            key=f"reset_prog_{subject_id}",
+            disabled=not confirmed,
+        ):
             reset_subject_progress(conn, subject_id)
             st.session_state.pop("active_quiz", None)
             st.session_state.pop("active_quiz_results", None)
