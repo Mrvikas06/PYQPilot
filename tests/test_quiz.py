@@ -2,7 +2,7 @@
 
 import json
 
-from pyqpilot.quiz import parse_and_validate_quiz
+from pyqpilot.quiz import grade_choice_answer, parse_and_validate_quiz
 
 
 def test_parse_and_validate_quiz_handles_mcq_and_written() -> None:
@@ -35,3 +35,9 @@ def test_parse_and_validate_quiz_handles_mcq_and_written() -> None:
     assert items[0]["correct_answer"] == "TCP"
     assert items[1]["question_type"] == "written"
     assert items[1]["options"] == []
+
+
+def test_grade_choice_answer_is_case_insensitive() -> None:
+    """MCQ grading ignores casing and surrounding whitespace."""
+    assert grade_choice_answer("TCP", "  tcp ") == {"is_correct": True, "score": 1.0}
+    assert grade_choice_answer("TCP", "UDP") == {"is_correct": False, "score": 0.0}
