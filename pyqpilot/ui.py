@@ -13,6 +13,16 @@ def apply_base_layout() -> None:
             padding-bottom: 2.5rem;
             max-width: 1180px;
         }
+        @media (max-width: 768px) {
+            .block-container {
+                padding-left: 1rem;
+                padding-right: 1rem;
+                padding-top: 1rem;
+            }
+            h1 {
+                font-size: 1.65rem;
+            }
+        }
         </style>
         """,
         unsafe_allow_html=True,
