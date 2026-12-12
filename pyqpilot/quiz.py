@@ -142,3 +142,15 @@ def grade_written_answer(
             "score": 0.0,
             "feedback": "Could not auto-grade right now; compare with reference answer.",
         }
+
+
+def format_attempt_feedback(question: dict[str, Any], result: dict[str, Any]) -> str:
+    """Build a concise feedback message for a graded quiz attempt."""
+    if result.get("is_correct"):
+        return str(result.get("feedback") or question.get("explanation") or "Correct!")
+    correct = str(question.get("correct_answer", "")).strip()
+    reason = str(result.get("feedback") or question.get("explanation") or "").strip()
+    parts = [f"Expected answer: {correct}." if correct else "Needs review."]
+    if reason:
+        parts.append(reason)
+    return " ".join(parts)
