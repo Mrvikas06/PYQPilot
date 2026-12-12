@@ -90,3 +90,12 @@ def parse_and_validate_quiz(raw_output: str) -> list[dict[str, Any]]:
             }
         )
     return validated
+
+
+def grade_choice_answer(correct_answer: str, user_answer: str) -> dict[str, Any]:
+    """Grade an MCQ answer by normalized exact match."""
+    is_correct = correct_answer.strip().lower() == user_answer.strip().lower()
+    return {
+        "is_correct": is_correct,
+        "score": 1.0 if is_correct else 0.0,
+    }
