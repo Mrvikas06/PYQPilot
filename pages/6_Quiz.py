@@ -27,6 +27,7 @@ from pyqpilot.llm import OllamaError
 from pyqpilot.predict import rank_topics
 from pyqpilot.quiz import (
     build_revision_plan,
+    compute_study_streak,
     compute_topic_mastery,
     find_weak_topics,
     format_attempt_feedback,
@@ -153,6 +154,10 @@ def main() -> None:
                 st.rerun()
 
     attempts = [dict(r) for r in list_attempts(conn, subject_id)]
+    streak = compute_study_streak(attempts)
+    m1, m2 = st.columns(2)
+    m1.metric("Study Streak", f"{streak} day(s)")
+    m2.metric("Quiz Attempts", str(len(attempts)))
     weak = find_weak_topics(attempts, topics)
     st.subheader("Weak Topics")
     if not weak:

@@ -247,3 +247,29 @@ def build_revision_plan(
 def is_past_exam_date(exam_date: date, today: date | None = None) -> bool:
     """Return True if the configured exam date is before today."""
     return exam_date < (today or date.today())
+
+
+def compute_study_streak(
+    attempts: list[dict[str, Any]],
+    today: date | None = None,
+) -> int:
+    """Count consecutive days with at least one quiz attempt ending today/yesterday."""
+    active_days: set[date] = set()
+    for item in attempts:
+        raw = str(item.get("attempted_at") or "").strip()
+        if len(raw) >= 10:
+            try:
+                active_days.add(date.fromisoformat(raw[:10]))
+            except ValueError:
+                continue
+    if not active_days:
+        return 0
+
+    ref = today or date.today()
+    if ref not in active_days:
+        ref = ref - timedelta(days=1)
+    streak = 0
+    while ref in active_days:
+        streak += 1
+        ref -= timedelta(days=1)
+    return streak
