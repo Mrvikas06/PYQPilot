@@ -14,17 +14,40 @@ Reads previous year question papers and syllabi, ranks likely exam topics with e
 
 Predictions are probabilities backed by past-paper evidence, never guarantees. All syllabus topics are shown, and any tutor answer not grounded in your notes is clearly labeled.
 
-## Quick Start (coming as Phase 1 progresses)
+## Setup Guide (Fresh Clone)
 
-1. Install Python 3.11+ and Tesseract OCR.
-2. Install [Ollama](https://ollama.com) and pull the model:
+1. **Clone & create virtual environment**
    ```powershell
-   ollama pull qwen2.5:7b
+   git clone https://github.com/Mrvikas06/PYQPilot.git
+   cd PYQPilot
+   python -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
-3. Copy `.env.example` to `.env`, install `requirements.txt`, and run:
+2. **Install local tools (offline after setup)**
+   - [Ollama](https://ollama.com): pull the model (`qwen2.5:7b` recommended for 6 GB VRAM):
+     ```powershell
+     ollama pull qwen2.5:7b
+     ```
+   - **Tesseract OCR** (only needed for scanned PDFs): install and add `tesseract` to `PATH`.
+3. **Configure `.env`**
    ```powershell
-   streamlit run app.py
+   Copy-Item .env.example .env
    ```
+4. **Launch PYQPilot**
+   ```powershell
+   .\.venv\Scripts\streamlit.exe run app.py
+   ```
+5. **(Optional) Load demo CN data**
+   ```powershell
+   .\.venv\Scripts\python.exe -c "from pyqpilot.db import get_connection, init_db; from pyqpilot.sample import seed_sample_cn_data; c = get_connection(); init_db(c); seed_sample_cn_data(c); c.close()"
+   ```
+
+## Tests & Lint
+
+```powershell
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\pytest.exe
+```
 
 ## Scoring & Backtest Method
 
