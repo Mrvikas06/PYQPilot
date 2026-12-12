@@ -1,5 +1,6 @@
 # Local data and secrets
 data/
+*.log
 .env
 .env.*
 !.env.example

@@ -24,3 +24,11 @@ def configure_logging(log_dir: Path | None = None, level: int = logging.INFO) ->
         logger.addHandler(file_handler)
 
     return logger
+
+
+def redact_preview(text: str, max_len: int = 80) -> str:
+    """Truncate user content before logging to avoid storing private notes."""
+    cleaned = " ".join(text.split())
+    if len(cleaned) <= max_len:
+        return f"<{len(cleaned)} chars>"
+    return f"<{len(cleaned)} chars>"
