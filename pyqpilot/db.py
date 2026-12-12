@@ -143,6 +143,21 @@ def init_db(conn: sqlite3.Connection) -> None:
             citations_json TEXT NOT NULL DEFAULT '[]',
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+
+        CREATE TABLE IF NOT EXISTS attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+            topic_id INTEGER REFERENCES topics(id) ON DELETE SET NULL,
+            question_text TEXT NOT NULL,
+            question_type TEXT NOT NULL,
+            options_json TEXT NOT NULL DEFAULT '[]',
+            correct_answer TEXT NOT NULL DEFAULT '',
+            user_answer TEXT NOT NULL DEFAULT '',
+            is_correct INTEGER NOT NULL DEFAULT 0,
+            score REAL NOT NULL DEFAULT 0.0,
+            explanation TEXT NOT NULL DEFAULT '',
+            attempted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
         """
     )
     conn.commit()
