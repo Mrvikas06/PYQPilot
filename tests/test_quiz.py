@@ -1,0 +1,37 @@
+"""Tests for quiz generation, grading, mastery scoring, and revision planning."""
+
+import json
+
+from pyqpilot.quiz import parse_and_validate_quiz
+
+
+def test_parse_and_validate_quiz_handles_mcq_and_written() -> None:
+    """Validate MCQ options, convert malformed MCQ to written, and drop tiny items."""
+    raw = json.dumps(
+        {
+            "questions": [
+                {
+                    "question_text": "Which protocol provides reliable delivery?",
+                    "question_type": "mcq",
+                    "options": ["UDP", "TCP", "IP", "ARP"],
+                    "correct_answer": "TCP",
+                    "explanation": "TCP uses sequence numbers and ACKs.",
+                },
+                {
+                    "question_text": "Explain Dijkstra's shortest path algorithm.",
+                    "question_type": "mcq",
+                    "options": [],
+                    "correct_answer": "Greedy relaxation.",
+                    "explanation": "Uses a priority queue.",
+                },
+                {"question_text": "hi", "question_type": "written"},
+            ]
+        }
+    )
+    items = parse_and_validate_quiz(f"```json\n{raw}\n```")
+
+    assert len(items) == 2
+    assert items[0]["question_type"] == "mcq"
+    assert items[0]["correct_answer"] == "TCP"
+    assert items[1]["question_type"] == "written"
+    assert items[1]["options"] == []
