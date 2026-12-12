@@ -172,6 +172,13 @@ def init_db(conn: sqlite3.Connection) -> None:
             task_date TEXT NOT NULL,
             done INTEGER NOT NULL DEFAULT 0
         );
+
+        CREATE INDEX IF NOT EXISTS idx_papers_subject ON papers(subject_id);
+        CREATE INDEX IF NOT EXISTS idx_questions_paper ON questions(paper_id);
+        CREATE INDEX IF NOT EXISTS idx_questions_topic ON questions(topic_id);
+        CREATE INDEX IF NOT EXISTS idx_chunks_subject ON chunks(subject_id);
+        CREATE INDEX IF NOT EXISTS idx_attempts_subject_topic ON attempts(subject_id, topic_id);
+        CREATE INDEX IF NOT EXISTS idx_tasks_subject_date ON revision_tasks(subject_id, task_date);
         """
     )
     conn.commit()
