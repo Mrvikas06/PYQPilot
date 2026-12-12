@@ -46,7 +46,47 @@ def generate_topic_quiz(
         use_cache=use_cache,
         settings=settings,
     )
-    data = json.loads(raw)
-    if isinstance(data, dict) and isinstance(data.get("questions"), list):
-        return [item for item in data["questions"] if isinstance(item, dict)]
-    return []
+    return parse_and_validate_quiz(raw)
+
+
+def parse_and_validate_quiz(raw_output: str) -> list[dict[str, Any]]:
+    """Parse and validate model-generated quiz JSON."""
+    cleaned = raw_output.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.strip("`").removeprefix("json").strip()
+    data = json.loads(cleaned)
+    raw_list = data.get("questions", []) if isinstance(data, dict) else []
+    if not isinstance(raw_list, list):
+        return []
+
+    validated: list[dict[str, Any]] = []
+    for item in raw_list:
+        if not isinstance(item, dict):
+            continue
+        text = str(item.get("question_text") or "").strip()
+        if len(text) < 5:
+            continue
+        q_type = str(item.get("question_type") or "written").strip().lower()
+        if q_type not in {"mcq", "written"}:
+            q_type = "written"
+        raw_opts = item.get("options") if isinstance(item.get("options"), list) else []
+        options = [str(opt).strip() for opt in raw_opts if str(opt).strip()]
+        correct = str(item.get("correct_answer") or "").strip()
+        explanation = str(item.get("explanation") or "").strip()
+
+        if q_type == "mcq" and len(options) < 2:
+            q_type = "written"
+            options = []
+        if q_type == "mcq" and correct not in options:
+            correct = options[0]
+
+        validated.append(
+            {
+                "question_text": text,
+                "question_type": q_type,
+                "options": options,
+                "correct_answer": correct,
+                "explanation": explanation,
+            }
+        )
+    return validated
