@@ -12,6 +12,7 @@ from pypdf import PdfReader
 
 from pyqpilot.config import Settings, load_settings
 from pyqpilot.db import save_note_with_chunks, search_chunks_fts
+from pyqpilot.ingest import sanitize_filename
 from pyqpilot.llm import generate_text
 
 ALLOWED_NOTE_EXTENSIONS = {".pdf", ".txt", ".md"}
@@ -104,7 +105,7 @@ def ingest_note(
     note_id, created = save_note_with_chunks(
         conn=conn,
         subject_id=subject_id,
-        file_name=Path(filename).name.strip(),
+        file_name=sanitize_filename(filename),
         file_hash=file_hash,
         chunks=chunks,
     )
