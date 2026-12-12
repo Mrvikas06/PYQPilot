@@ -7,6 +7,7 @@ from pyqpilot.quiz import (
     build_revision_plan,
     compute_topic_mastery,
     grade_choice_answer,
+    is_past_exam_date,
     parse_and_validate_quiz,
     rank_revision_topics,
 )
@@ -78,3 +79,16 @@ def test_wrong_answers_reorder_revision_plan_and_fit_dates() -> None:
     assert plan[0]["topic_name"] == "TCP Congestion"
     assert plan[0]["task_date"] == "2026-12-10"
     assert plan[1]["task_date"] == "2026-12-11"
+
+
+def test_build_revision_plan_handles_past_exam_date() -> None:
+    """Past exam dates clamp all tasks to start_date without failing."""
+    today = date(2026, 12, 10)
+    past = date(2026, 12, 5)
+    assert is_past_exam_date(past, today=today) is True
+    plan = build_revision_plan(
+        [{"topic_id": 1, "topic_name": "ARP"}],
+        exam_date=past,
+        start_date=today,
+    )
+    assert plan[0]["task_date"] == "2026-12-10"

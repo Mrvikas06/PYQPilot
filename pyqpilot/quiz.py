@@ -242,3 +242,8 @@ def build_revision_plan(
             }
         )
     return tasks
+
+
+def is_past_exam_date(exam_date: date, today: date | None = None) -> bool:
+    """Return True if the configured exam date is before today."""
+    return exam_date < (today or date.today())
