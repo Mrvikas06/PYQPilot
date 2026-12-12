@@ -86,12 +86,13 @@ def main() -> None:
                 continue
 
             try:
-                raw_text, ocr_used = read_paper_text(saved_path)
-                update_paper_text(conn, paper_id, raw_text, ocr_used, status="extracted")
-                split_qs = split_paper_questions(raw_text, settings=settings)
-                tagged_qs = tag_question_details(split_qs, paper_year=int(year))
-                checked_qs = validate_extracted_questions(tagged_qs)
-                count = insert_questions(conn, paper_id, checked_qs, reviewed=False)
+                with st.spinner(f"Reading and splitting {uploaded.name}..."):
+                    raw_text, ocr_used = read_paper_text(saved_path)
+                    update_paper_text(conn, paper_id, raw_text, ocr_used, status="extracted")
+                    split_qs = split_paper_questions(raw_text, settings=settings)
+                    tagged_qs = tag_question_details(split_qs, paper_year=int(year))
+                    checked_qs = validate_extracted_questions(tagged_qs)
+                    count = insert_questions(conn, paper_id, checked_qs, reviewed=False)
                 mode = "OCR" if ocr_used else "PDF text"
                 st.success(f"{uploaded.name}: extracted {count} questions via {mode}.")
             except (OllamaError, RuntimeError) as exc:
