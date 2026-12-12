@@ -195,3 +195,23 @@ def find_weak_topics(
             )
     weak.sort(key=lambda item: item["mastery"])
     return weak
+
+
+def rank_revision_topics(
+    ranked_topics: list[dict[str, Any]],
+    mastery: dict[int, float],
+) -> list[dict[str, Any]]:
+    """Prioritize topics that are both likely on the exam and poorly mastered."""
+    scored: list[dict[str, Any]] = []
+    for item in ranked_topics:
+        tid = int(item["topic_id"])
+        exam_score = float(item.get("score", 0.0) or 0.0)
+        m_score = float(mastery.get(tid, 0.0))
+        # Wrong answers lower mastery, increasing priority immediately.
+        priority = (1.0 - m_score) * (0.4 + exam_score)
+        entry = dict(item)
+        entry["mastery"] = round(m_score, 3)
+        entry["revision_priority"] = round(priority, 4)
+        scored.append(entry)
+    scored.sort(key=lambda x: (-x["revision_priority"], -float(x.get("score", 0.0))))
+    return scored
