@@ -1,6 +1,7 @@
 """Topic quiz generation, grading, mastery scoring, and revision planning."""
 
 import json
+from datetime import date, timedelta
 from typing import Any
 
 from pyqpilot.config import Settings
@@ -215,3 +216,29 @@ def rank_revision_topics(
         scored.append(entry)
     scored.sort(key=lambda x: (-x["revision_priority"], -float(x.get("score", 0.0))))
     return scored
+
+
+def build_revision_plan(
+    revision_topics: list[dict[str, Any]],
+    exam_date: date,
+    start_date: date | None = None,
+) -> list[dict[str, Any]]:
+    """Assign prioritized topics across daily study slots until exam_date."""
+    if not revision_topics:
+        return []
+    today = start_date or date.today()
+    days_left = max(1, (exam_date - today).days)
+
+    tasks: list[dict[str, Any]] = []
+    for idx, topic in enumerate(revision_topics):
+        day_offset = idx % days_left
+        task_day = today + timedelta(days=day_offset)
+        tasks.append(
+            {
+                "topic_id": topic.get("topic_id"),
+                "topic_name": str(topic.get("topic_name", "")),
+                "task_date": task_day.isoformat(),
+                "done": False,
+            }
+        )
+    return tasks
