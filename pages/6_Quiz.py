@@ -1,5 +1,7 @@
 """Topic quizzes, grading, mastery tracking, and daily revision planner."""
 
+import json
+
 import streamlit as st
 
 from pyqpilot.config import load_settings
@@ -147,6 +149,22 @@ def main() -> None:
                 f"Unit {item['unit_number']}: **{item['topic_name']}** — "
                 f"Mastery: {item['mastery']:.0%}"
             )
+
+    missed = [a for a in attempts if not a.get("is_correct")]
+    if missed and st.button(f"Retry Missed Questions ({len(missed)})"):
+        retry_items = [
+            {
+                "question_text": str(m["question_text"]),
+                "question_type": str(m["question_type"]),
+                "options": json.loads(str(m.get("options_json") or "[]")),
+                "correct_answer": str(m.get("correct_answer", "")),
+                "explanation": str(m.get("explanation", "")),
+            }
+            for m in missed[:5]
+        ]
+        st.session_state["active_quiz"] = retry_items
+        st.session_state.pop("active_quiz_results", None)
+        st.rerun()
 
     conn.close()
 
