@@ -19,6 +19,7 @@ from pyqpilot.db import (
     save_attempt,
     save_exam_date,
     save_revision_tasks,
+    set_task_done,
 )
 from pyqpilot.llm import OllamaError
 from pyqpilot.predict import rank_topics
@@ -199,8 +200,13 @@ def main() -> None:
 
     tasks = list_revision_tasks(conn, subject_id)
     for task in tasks:
-        status = "✅" if task["done"] else "⬜"
-        st.write(f"{status} **{task['task_date']}** — {task['topic_name']}")
+        checked = st.checkbox(
+            f"**{task['task_date']}** — {task['topic_name']}",
+            value=bool(task["done"]),
+            key=f"task_done_{task['id']}",
+        )
+        if checked != bool(task["done"]):
+            set_task_done(conn, int(task["id"]), checked)
 
     conn.close()
 

@@ -797,3 +797,9 @@ def list_revision_tasks(conn: sqlite3.Connection, subject_id: int) -> list[sqlit
         """,
         (subject_id,),
     ).fetchall()
+
+
+def set_task_done(conn: sqlite3.Connection, task_id: int, done: bool) -> None:
+    """Toggle completion status on a revision task."""
+    conn.execute("UPDATE revision_tasks SET done = ? WHERE id = ?", (int(done), task_id))
+    conn.commit()
