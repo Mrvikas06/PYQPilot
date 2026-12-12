@@ -34,6 +34,12 @@ def main() -> None:
     init_db(conn)
     subjects = list_subjects(conn)
 
+    if subjects:
+        subject_map = {f"{s['code']} — {s['name']}": int(s["id"]) for s in subjects}
+        selected = st.sidebar.selectbox("Active Subject", options=list(subject_map.keys()))
+        st.session_state["active_subject_id"] = subject_map[selected]
+        st.sidebar.caption(f"Selected: {selected}")
+
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Subjects", str(len(subjects)))
     c2.metric("Papers", str(_count_rows(conn, "papers")))
