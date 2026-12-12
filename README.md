@@ -81,6 +81,20 @@ The **Backtest** holds out the latest exam year, ranks topics using only earlier
 3. Quiz attempts compute per-topic mastery and flag weak topics; wrong answers raise a topic's priority when you build or update the daily revision plan toward your exam date.
 4. Track your study streak, mastery bar chart, retry missed questions, reschedule overdue tasks, or reset subject progress anytime.
 
+## Usage Guide & Backups
+
+- **Recommended study loop:** Upload 3–5 PYQs → Review & fix topic matches → Check Predict + Backtest → Generate a 75-mark Mock Paper → Learn weak concepts from your notes → Quiz daily toward your exam date.
+- **Database backup:**
+  ```powershell
+  .\.venv\Scripts\python.exe -c "from pathlib import Path; from pyqpilot.backup import create_backup; create_backup(Path('data/pyqpilot.db'), Path('data/backup.db'))"
+  ```
+- **Database restore:**
+  ```powershell
+  .\.venv\Scripts\python.exe -c "from pathlib import Path; from pyqpilot.backup import restore_backup; restore_backup(Path('data/backup.db'), Path('data/pyqpilot.db'))"
+  ```
+- **Privacy:** All PDFs, notes, SQLite databases, logs, and Ollama caches stay inside gitignored `data/` and `.env`.
+
+
 
 
 
