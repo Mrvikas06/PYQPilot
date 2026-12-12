@@ -24,12 +24,14 @@ from pyqpilot.learn import (
 )
 from pyqpilot.llm import OllamaError
 from pyqpilot.predict import rank_topics
+from pyqpilot.ui import apply_base_layout, friendly_ollama_error
 
 
 def main() -> None:
     """Render the study tutor and notes management screen."""
     settings = load_settings()
     st.set_page_config(page_title="Learn — PYQPilot", page_icon="🎓", layout="wide")
+    apply_base_layout()
     st.title("Study Tutor")
     st.caption("Answers are grounded in your uploaded notes; outside knowledge is labeled.")
 
@@ -115,10 +117,7 @@ def main() -> None:
                     conn, subject_id, prompt, depth=depth.lower(), settings=settings
                 )
             except (OllamaError, ValueError) as exc:
-                st.error(
-                    f"Could not generate answer right now ({exc}). "
-                    "Make sure Ollama is running locally."
-                )
+                st.error(friendly_ollama_error(exc))
                 res = None
 
             if res is not None:
