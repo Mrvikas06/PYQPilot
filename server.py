@@ -870,8 +870,14 @@ async def index_page(request: Request) -> FileResponse:
     return FileResponse(WEB_DIR / "index.html")
 
 
+async def favicon_file(request: Request) -> FileResponse:
+    """Serve the SVG favicon for browser /favicon.ico requests."""
+    return FileResponse(WEB_DIR / "favicon.svg", media_type="image/svg+xml")
+
+
 routes = [
     Route("/", index_page),
+    Route("/favicon.ico", favicon_file),
     Route("/api/overview", api_overview),
     Route("/api/subjects", api_create_subject, methods=["POST"]),
     Route("/api/sample", api_seed_sample, methods=["POST"]),

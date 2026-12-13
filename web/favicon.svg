@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sunset" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FA500F" />
+      <stop offset="55%" stop-color="#F77F00" />
+      <stop offset="100%" stop-color="#FFD93D" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="url(#sunset)" />
+  <path
+    d="M21 16h15c7.2 0 12 4.1 12 10.6S43.2 37.2 36 37.2h-7.2V48H21V16zm7.8 6.4v8.4h6.6c3.1 0 5-1.6 5-4.2s-1.9-4.2-5-4.2h-6.6z"
+    fill="#1A1816"
+  />
+</svg>
