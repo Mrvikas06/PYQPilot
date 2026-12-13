@@ -130,8 +130,8 @@ async def api_overview(request: Request) -> JSONResponse:
         subjects = [dict(r) for r in list_subjects(conn)]
         return JSONResponse(
             {
-                "university": settings.university,
-                "semester": settings.semester,
+                "university": "Any School or College",
+                "semester": None,
                 "ollama_ok": ollama_ok,
                 "ollama_message": ollama_msg,
                 "model": settings.ollama_model,
@@ -148,6 +148,42 @@ async def api_overview(request: Request) -> JSONResponse:
                     "mocks": _count(conn, "mocks"),
                     "attempts": _count(conn, "attempts"),
                     "tasks": _count(conn, "revision_tasks"),
+                },
+            }
+        )
+    finally:
+        conn.close()
+
+
+async def api_create_subject(request: Request) -> JSONResponse:
+    """Create a custom subject for any school, college, board, class, or semester."""
+    body = await request.json()
+    code = str(body.get("code") or "").strip().upper()
+    name = str(body.get("name") or "").strip()
+    university = str(body.get("university") or "General").strip()
+    try:
+        semester = int(body.get("semester") or 1)
+    except (TypeError, ValueError):
+        return JSONResponse({"error": "Class / Semester must be a number."}, status_code=400)
+
+    if not code or not name:
+        return JSONResponse(
+            {"error": "Subject code and subject name are required."},
+            status_code=400,
+        )
+
+    conn = _open_db()
+    try:
+        subject_id = ensure_subject(conn, code, name, university, semester)
+        return JSONResponse(
+            {
+                "ok": True,
+                "subject": {
+                    "id": subject_id,
+                    "code": code,
+                    "name": name,
+                    "university": university,
+                    "semester": semester,
                 },
             }
         )
@@ -181,8 +217,11 @@ async def api_upload_papers(request: Request) -> JSONResponse:
     """Upload, validate, extract/OCR, split, tag, and save PDF question papers."""
     settings = load_settings()
     form = await request.form()
-    code = str(form.get("subject_code") or "CN").strip().upper()
+    code = str(form.get("subject_code") or "SUB").strip().upper()
     name = str(form.get("subject_name") or DEFAULT_SUBJECTS.get(code, code)).strip()
+    university = str(form.get("university") or "General").strip()
+    semester_raw = form.get("semester")
+    semester = int(semester_raw) if semester_raw not in (None, "") else settings.semester
     year_raw = form.get("year")
     year = int(year_raw) if year_raw not in (None, "") else 2024
     exam_session = str(form.get("exam_session") or "").strip()
@@ -191,7 +230,7 @@ async def api_upload_papers(request: Request) -> JSONResponse:
     conn = _open_db()
     results: list[dict[str, Any]] = []
     try:
-        subject_id = ensure_subject(conn, code, name, settings.university, settings.semester)
+        subject_id = ensure_subject(conn, code, name, university, semester)
         for item in uploads:
             if not hasattr(item, "read"):
                 continue
@@ -834,6 +873,7 @@ async def index_page(request: Request) -> FileResponse:
 routes = [
     Route("/", index_page),
     Route("/api/overview", api_overview),
+    Route("/api/subjects", api_create_subject, methods=["POST"]),
     Route("/api/sample", api_seed_sample, methods=["POST"]),
     Route("/api/papers", api_list_papers),
     Route("/api/papers/upload", api_upload_papers, methods=["POST"]),

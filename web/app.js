@@ -59,14 +59,24 @@ function syncSubjectSelects() {
       state.subjectId = state.subjects[0].id;
     }
     globalSel.innerHTML = state.subjects
-      .map((s) => `<option value="${s.id}" ${s.id === state.subjectId ? "selected" : ""}>${esc(s.code)} — ${esc(s.name)}</option>`)
+      .map((s) => `<option value="${s.id}" ${s.id === state.subjectId ? "selected" : ""}>${esc(s.code)} — ${esc(s.name)} (${esc(s.university)} · ${s.semester})</option>`)
       .join("");
   }
 
   const upSel = document.getElementById("up-subject");
-  upSel.innerHTML = state.defaultSubjects
-    .map((s) => `<option value="${esc(s.code)}" data-name="${esc(s.name)}">${esc(s.code)} — ${esc(s.name)}</option>`)
-    .join("");
+  const combined = [...state.subjects];
+  if (!combined.length) {
+    upSel.innerHTML = `<option value="MATH" data-name="Mathematics" data-univ="General" data-sem="1">Add a subject on Home first (or upload as MATH)</option>`;
+  } else {
+    upSel.innerHTML = combined
+      .map((s) => `<option value="${esc(s.code)}" data-name="${esc(s.name)}" data-univ="${esc(s.university)}" data-sem="${s.semester}">${esc(s.code)} — ${esc(s.name)} (${esc(s.university)} · ${s.semester})</option>`)
+      .join("");
+    const first = combined.find((s) => s.id === state.subjectId) || combined[0];
+    const upUniv = document.getElementById("up-univ");
+    const upSem = document.getElementById("up-sem");
+    if (upUniv && !upUniv.value) upUniv.value = first.university || "";
+    if (upSem) upSem.value = first.semester || 1;
+  }
 }
 
 async function loadOverview() {
@@ -79,7 +89,7 @@ async function loadOverview() {
   dot.classList.toggle("ok", !!data.ollama_ok);
   document.getElementById("ollama-status").textContent = data.ollama_message;
   document.getElementById("hero-eyebrow").textContent =
-    `${data.university} · Semester ${data.semester} · Local & Offline`;
+    "Every School · Every Class & Semester · Every Subject";
 
   const c = data.counts;
   const items = [
@@ -560,19 +570,51 @@ document.getElementById("global-subject").addEventListener("change", (e) => {
   state.subjectId = e.target.value ? Number(e.target.value) : null;
   switchView(state.activeView);
 });
+document.getElementById("btn-add-subject").addEventListener("click", async () => {
+  const payload = {
+    university: document.getElementById("new-univ").value.trim() || "General",
+    semester: Number(document.getElementById("new-sem").value || 1),
+    code: document.getElementById("new-code").value.trim(),
+    name: document.getElementById("new-name").value.trim(),
+  };
+  try {
+    const res = await api("/api/subjects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    state.subjectId = res.subject.id;
+    document.getElementById("new-code").value = "";
+    document.getElementById("new-name").value = "";
+    flash("add-subject-msg", `Added ${res.subject.code} — ${res.subject.name}`, "ok");
+    await loadOverview();
+  } catch (e) {
+    flash("add-subject-msg", e.message, "error");
+  }
+});
 document.getElementById("btn-seed-sample").addEventListener("click", async () => {
   const res = await api("/api/sample", { method: "POST" });
   state.subjectId = res.subject_id;
-  flash("home-flash", "Loaded sample Gurugram University 5th-sem CN syllabus, 3 papers (2022–2024), and quick notes.", "ok");
+  flash("home-flash", "Loaded demo subject with sample syllabus, 3 papers (2022–2024), and quick notes.", "ok");
   await loadOverview();
+});
+document.getElementById("up-subject").addEventListener("change", (e) => {
+  const opt = e.target.options[e.target.selectedIndex];
+  if (opt) {
+    document.getElementById("up-univ").value = opt.dataset.univ || "";
+    document.getElementById("up-sem").value = opt.dataset.sem || 1;
+  }
 });
 document.getElementById("btn-upload-papers").addEventListener("click", async () => {
   const files = document.getElementById("up-files").files;
   if (!files.length) return flash("upload-results", "Choose at least one PDF file.", "error");
   const sel = document.getElementById("up-subject");
+  const opt = sel.options[sel.selectedIndex];
   const fd = new FormData();
   fd.append("subject_code", sel.value);
-  fd.append("subject_name", sel.options[sel.selectedIndex].dataset.name || sel.value);
+  fd.append("subject_name", (opt && opt.dataset.name) || sel.value);
+  fd.append("university", document.getElementById("up-univ").value.trim() || (opt && opt.dataset.univ) || "General");
+  fd.append("semester", document.getElementById("up-sem").value || (opt && opt.dataset.sem) || "1");
   fd.append("year", document.getElementById("up-year").value);
   fd.append("exam_session", document.getElementById("up-session").value);
   for (const f of files) fd.append("files", f);

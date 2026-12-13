@@ -9,7 +9,7 @@
 <body>
   <div class="status-strip">
     <div><span id="ollama-dot" class="status-dot"></span><span id="ollama-status">Checking local model...</span></div>
-    <div>Gurugram University · Sem 5 · Offline-first</div>
+    <div>For every student · Every school, class &amp; semester · Offline-first</div>
   </div>
 
   <header class="topbar">
@@ -39,15 +39,16 @@
     <section id="view-home" class="view active">
       <div class="hero-band">
         <div>
-          <div class="eyebrow" id="hero-eyebrow">Gurugram University · Semester 5 · Local &amp; Offline</div>
+          <div class="eyebrow" id="hero-eyebrow">Every School · Every Class &amp; Semester · Every Subject</div>
           <h1 class="hero-title">Exam prep. In your hands.</h1>
           <p class="subtitle">
-            Read previous year papers, rank likely topics with evidence, generate mock exams,
-            learn from your own notes with page citations, and quiz weak areas — 100% locally.
+            Built for school, board, college, and university students in any stream.
+            Upload past papers, rank likely topics with evidence, build mock exams,
+            learn from your own notes, and quiz weak areas — 100% locally.
           </p>
           <div class="btn-row">
             <button class="btn btn-dark" onclick="switchView('upload')">Upload Papers</button>
-            <button class="btn btn-secondary" id="btn-seed-sample">Load Sample CN Data</button>
+            <button class="btn btn-secondary" id="btn-seed-sample">Load Demo Subject</button>
             <a class="btn btn-cream" href="/api/backup">Backup Database</a>
           </div>
         </div>
@@ -61,6 +62,32 @@
             <li><strong>Learn</strong> from your notes with SQLite FTS5 page citations.</li>
             <li><strong>Quiz</strong> weak areas and auto-update your revision plan.</li>
           </ol>
+        </div>
+      </div>
+
+      <h2 class="section-head">Add Your School, Semester &amp; Subject</h2>
+      <div class="card-cream">
+        <div class="grid-4">
+          <div class="field" style="margin-bottom:0;">
+            <label for="new-univ">School / College / Board</label>
+            <input id="new-univ" type="text" class="input" placeholder="e.g. CBSE, DU, AKTU, GU" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="new-sem">Class / Semester</label>
+            <input id="new-sem" type="number" class="input" value="1" min="1" max="20" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="new-code">Subject Code</label>
+            <input id="new-code" type="text" class="input" placeholder="e.g. MATH, PHY, DSA" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="new-name">Subject Name</label>
+            <input id="new-name" type="text" class="input" placeholder="e.g. Mathematics" />
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button id="btn-add-subject" class="btn btn-primary">Add Subject</button>
+          <span id="add-subject-msg"></span>
         </div>
       </div>
 
@@ -80,12 +107,22 @@
             <select id="up-subject" class="select"></select>
           </div>
           <div class="field">
+            <label for="up-univ">School / College / Board</label>
+            <input id="up-univ" type="text" class="input" placeholder="e.g. CBSE, DU, AKTU" />
+          </div>
+          <div class="field">
+            <label for="up-sem">Class / Semester</label>
+            <input id="up-sem" type="number" class="input" value="1" min="1" max="20" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
             <label for="up-year">Exam Year</label>
-            <input id="up-year" type="number" class="input" value="2024" min="2010" max="2035" />
+            <input id="up-year" type="number" class="input" value="2024" min="2000" max="2035" />
           </div>
           <div class="field">
             <label for="up-session">Session (optional)</label>
-            <input id="up-session" type="text" class="input" placeholder="e.g. Dec 2024" />
+            <input id="up-session" type="text" class="input" placeholder="e.g. Annual / Dec 2024" />
           </div>
         </div>
         <div class="field">
@@ -279,7 +316,7 @@
   <div class="sunset-stripe"></div>
   <footer class="footer">
     <div class="footer-inner">
-      <div><strong>PYQPILOT_</strong> · Local-first B.Tech CSE study agent (Ollama + Tesseract + SQLite FTS5)</div>
+      <div><strong>PYQPILOT_</strong> · Local-first study agent for every school, college, semester &amp; subject</div>
       <div>Predictions are probabilities backed by past-paper evidence, never guarantees.</div>
     </div>
   </footer>
