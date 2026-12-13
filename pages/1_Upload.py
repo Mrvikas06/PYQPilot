@@ -20,7 +20,12 @@ from pyqpilot.ingest import (
     validate_pdf_upload,
 )
 from pyqpilot.llm import OllamaError, check_ollama_health
-from pyqpilot.ui import apply_base_layout, friendly_ollama_error, show_empty_state
+from pyqpilot.ui import (
+    apply_base_layout,
+    friendly_ollama_error,
+    render_sunset_stripe,
+    show_empty_state,
+)
 
 DEFAULT_SUBJECTS = [
     ("CN", "Computer Networks"),
@@ -111,6 +116,7 @@ def main() -> None:
             "Select a subject above and upload 3–5 past PDF papers to get started.",
         )
     conn.close()
+    render_sunset_stripe()
 
 
 if __name__ == "__main__":

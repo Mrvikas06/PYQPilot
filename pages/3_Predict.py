@@ -21,12 +21,14 @@ from pyqpilot.predict import (
     rank_topics,
     run_backtest,
 )
+from pyqpilot.ui import apply_base_layout, render_sunset_stripe
 
 
 def main() -> None:
     """Render the topic prediction and syllabus screen."""
     settings = load_settings()
     st.set_page_config(page_title="Predict Topics — PYQPilot", page_icon="📊", layout="wide")
+    apply_base_layout()
     st.title("Topic Predictions")
     st.caption(
         "Predictions are probabilities backed by past-paper evidence, never guarantees. "
@@ -39,6 +41,7 @@ def main() -> None:
     if not subjects:
         st.info("No subjects found yet. Upload a paper on the Upload page first.")
         conn.close()
+        render_sunset_stripe()
         return
 
     subject_map = {f"{s['code']} — {s['name']}": int(s["id"]) for s in subjects}
@@ -74,6 +77,7 @@ def main() -> None:
     if not topics:
         st.info("Load a syllabus above to see ranked topics.")
         conn.close()
+        render_sunset_stripe()
         return
 
     ranked = rank_topics(questions, topics)
@@ -149,6 +153,7 @@ def main() -> None:
             st.info("PYQPilot matched or trailed the plain frequency baseline on this dataset.")
 
     conn.close()
+    render_sunset_stripe()
 
 
 if __name__ == "__main__":

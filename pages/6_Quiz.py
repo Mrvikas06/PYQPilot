@@ -38,12 +38,14 @@ from pyqpilot.quiz import (
     is_past_exam_date,
     rank_revision_topics,
 )
+from pyqpilot.ui import apply_base_layout, render_sunset_stripe
 
 
 def main() -> None:
     """Render the quiz and revision screen."""
     settings = load_settings()
     st.set_page_config(page_title="Quiz & Revision — PYQPilot", page_icon="✅", layout="wide")
+    apply_base_layout()
     st.title("Quiz & Revision Planner")
 
     conn = get_connection(settings.db_path)
@@ -52,6 +54,7 @@ def main() -> None:
     if not subjects:
         st.info("No subjects found yet. Upload a paper on the Upload page first.")
         conn.close()
+        render_sunset_stripe()
         return
 
     subject_map = {f"{s['code']} — {s['name']}": int(s["id"]) for s in subjects}
@@ -62,6 +65,7 @@ def main() -> None:
     if not topics:
         st.info("No syllabus topics found yet. Load a syllabus on the Predict page first.")
         conn.close()
+        render_sunset_stripe()
         return
 
     topic_map = {f"Unit {t['unit_number']}: {t['name']}": t for t in topics}
@@ -252,6 +256,7 @@ def main() -> None:
             st.rerun()
 
     conn.close()
+    render_sunset_stripe()
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ import streamlit as st
 from pyqpilot.config import load_settings
 from pyqpilot.db import get_connection, init_db, list_subjects
 from pyqpilot.llm import check_ollama_health
-from pyqpilot.ui import apply_base_layout
+from pyqpilot.ui import apply_base_layout, render_hero_banner, render_sunset_stripe
 
 
 def _count_rows(conn: sqlite3.Connection, table: str) -> int:
@@ -20,10 +20,13 @@ def main() -> None:
     settings = load_settings()
     st.set_page_config(page_title="PYQPilot", page_icon="📘", layout="wide")
     apply_base_layout()
-    st.title("PYQPilot")
-    st.caption(
-        f"Local-first B.Tech CSE study agent — {settings.university} "
-        f"(Semester {settings.semester}) | Offline after setup"
+    render_hero_banner(
+        eyebrow=f"{settings.university} · Semester {settings.semester} · Local & Offline",
+        title="Exam prep. In your hands.",
+        subtitle=(
+            "Read previous year papers, rank likely topics with evidence, build mock exams, "
+            "learn from your own notes, and quiz weak areas — all running locally."
+        ),
     )
 
     ollama_ok, ollama_msg = check_ollama_health(settings)
@@ -66,6 +69,7 @@ def main() -> None:
         """.strip()
     )
     conn.close()
+    render_sunset_stripe()
 
 
 if __name__ == "__main__":

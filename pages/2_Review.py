@@ -14,12 +14,14 @@ from pyqpilot.db import (
     update_question_topic,
 )
 from pyqpilot.ingest import validate_extracted_questions
+from pyqpilot.ui import apply_base_layout, render_sunset_stripe
 
 
 def main() -> None:
     """Render the question review screen."""
     settings = load_settings()
     st.set_page_config(page_title="Review Questions — PYQPilot", page_icon="✏️", layout="wide")
+    apply_base_layout()
     st.title("Review Extracted Questions")
 
     conn = get_connection(settings.db_path)
@@ -29,6 +31,7 @@ def main() -> None:
     if not papers:
         st.info("No papers found. Upload a PDF on the Upload page first.")
         conn.close()
+        render_sunset_stripe()
         return
 
     paper_map = {
@@ -44,6 +47,7 @@ def main() -> None:
     if not rows:
         st.warning("No questions extracted for this paper yet.")
         conn.close()
+        render_sunset_stripe()
         return
 
     df = pd.DataFrame(rows)[
@@ -102,6 +106,7 @@ def main() -> None:
                 update_question_topic(conn, int(q_row["id"]), new_topic_id)
 
     conn.close()
+    render_sunset_stripe()
 
 
 if __name__ == "__main__":

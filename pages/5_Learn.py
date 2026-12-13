@@ -24,7 +24,7 @@ from pyqpilot.learn import (
 )
 from pyqpilot.llm import OllamaError
 from pyqpilot.predict import rank_topics
-from pyqpilot.ui import apply_base_layout, friendly_ollama_error
+from pyqpilot.ui import apply_base_layout, friendly_ollama_error, render_sunset_stripe
 
 
 def main() -> None:
@@ -41,6 +41,7 @@ def main() -> None:
     if not subjects:
         st.info("No subjects found yet. Upload a paper on the Upload page first.")
         conn.close()
+        render_sunset_stripe()
         return
 
     subject_map = {f"{s['code']} — {s['name']}": int(s["id"]) for s in subjects}
@@ -146,6 +147,7 @@ def main() -> None:
                 )
 
     conn.close()
+    render_sunset_stripe()
 
 
 if __name__ == "__main__":

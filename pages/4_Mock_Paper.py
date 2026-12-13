@@ -26,12 +26,14 @@ from pyqpilot.mock import (
     replace_mock_question,
 )
 from pyqpilot.predict import rank_topics
+from pyqpilot.ui import apply_base_layout, render_sunset_stripe
 
 
 def main() -> None:
     """Render the mock paper builder and pattern editor."""
     settings = load_settings()
     st.set_page_config(page_title="Mock Paper — PYQPilot", page_icon="📝", layout="wide")
+    apply_base_layout()
     st.title("Mock Paper Builder")
     st.warning(
         "Practice only: questions are generated from topic likelihood scores and are not "
@@ -44,6 +46,7 @@ def main() -> None:
     if not subjects:
         st.info("No subjects found yet. Upload a paper on the Upload page first.")
         conn.close()
+        render_sunset_stripe()
         return
 
     subject_map = {f"{s['code']} — {s['name']}": int(s["id"]) for s in subjects}
@@ -195,6 +198,7 @@ def main() -> None:
                 st.rerun()
 
     conn.close()
+    render_sunset_stripe()
 
 
 if __name__ == "__main__":
