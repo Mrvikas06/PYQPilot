@@ -2,8 +2,10 @@
 
 import hashlib
 import json
+import socket
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import requests
 
@@ -38,6 +40,17 @@ def _cache_file(
 def check_ollama_health(settings: Settings | None = None) -> tuple[bool, str]:
     """Check whether Ollama is reachable and the configured model is available."""
     cfg = settings or load_settings()
+    parsed = urlparse(cfg.ollama_base_url)
+    host = parsed.hostname or "localhost"
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+
+    # Fast TCP probe avoids a multi-second HTTP timeout when Ollama is offline.
+    try:
+        with socket.create_connection((host, port), timeout=0.15):
+            pass
+    except OSError:
+        return False, f"Ollama is offline ({cfg.ollama_base_url}). Run: ollama serve"
+
     try:
         resp = requests.get(f"{cfg.ollama_base_url}/api/tags", timeout=1.5)
         resp.raise_for_status()

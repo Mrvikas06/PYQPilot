@@ -4,8 +4,6 @@ import streamlit as st
 
 EDITORIAL_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap');
-
 :root {
     --pp-orange: #FA500F;
     --pp-orange-deep: #D9420A;
