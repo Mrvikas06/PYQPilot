@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PYQPilot — Local Exam Study Agent</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="status-strip">
+    <div><span id="ollama-dot" class="status-dot"></span><span id="ollama-status">Checking local model...</span></div>
+    <div>Gurugram University · Sem 5 · Offline-first</div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" data-view="home">
+        <span class="brand-mark"></span>
+        <span>PYQPILOT_</span>
+      </div>
+      <nav class="nav-tabs" id="nav-tabs">
+        <button class="nav-tab active" data-view="home">Home</button>
+        <button class="nav-tab" data-view="upload">Upload</button>
+        <button class="nav-tab" data-view="review">Review</button>
+        <button class="nav-tab" data-view="predict">Predict</button>
+        <button class="nav-tab" data-view="mock">Mock Paper</button>
+        <button class="nav-tab" data-view="learn">Learn</button>
+        <button class="nav-tab" data-view="quiz">Quiz &amp; Plan</button>
+      </nav>
+      <div class="subject-picker">
+        <label for="global-subject" style="font-size:12px;color:#6B6259;">Subject</label>
+        <select id="global-subject"></select>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HOME -->
+    <section id="view-home" class="view active">
+      <div class="hero-band">
+        <div>
+          <div class="eyebrow" id="hero-eyebrow">Gurugram University · Semester 5 · Local &amp; Offline</div>
+          <h1 class="hero-title">Exam prep. In your hands.</h1>
+          <p class="subtitle">
+            Read previous year papers, rank likely topics with evidence, generate mock exams,
+            learn from your own notes with page citations, and quiz weak areas — 100% locally.
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-dark" onclick="switchView('upload')">Upload Papers</button>
+            <button class="btn btn-secondary" id="btn-seed-sample">Load Sample CN Data</button>
+            <a class="btn btn-cream" href="/api/backup">Backup Database</a>
+          </div>
+        </div>
+        <div class="hero-panel">
+          <h3>Six-Step Study Loop</h3>
+          <ol class="workflow-list">
+            <li><strong>Upload</strong> PDF papers (digital or scanned via Tesseract OCR).</li>
+            <li><strong>Review</strong> extracted questions and fix topic matches.</li>
+            <li><strong>Predict</strong> likely topics with evidence &amp; holdout backtest.</li>
+            <li><strong>Mock Paper</strong> generator matching real marks &amp; choices.</li>
+            <li><strong>Learn</strong> from your notes with SQLite FTS5 page citations.</li>
+            <li><strong>Quiz</strong> weak areas and auto-update your revision plan.</li>
+          </ol>
+        </div>
+      </div>
+
+      <h2 class="section-head">Workspace Overview</h2>
+      <div class="grid-4" id="home-metrics"></div>
+      <div id="home-flash" style="margin-top:16px;"></div>
+    </section>
+
+    <!-- UPLOAD -->
+    <section id="view-upload" class="view">
+      <h1 class="page-title">Upload Question Papers</h1>
+      <p class="subtitle">Upload digital or scanned PDF papers. Tesseract OCR runs automatically for scans.</p>
+      <div class="card-cream-soft">
+        <div class="grid-3">
+          <div class="field">
+            <label for="up-subject">Subject</label>
+            <select id="up-subject" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="up-year">Exam Year</label>
+            <input id="up-year" type="number" class="input" value="2024" min="2010" max="2035" />
+          </div>
+          <div class="field">
+            <label for="up-session">Session (optional)</label>
+            <input id="up-session" type="text" class="input" placeholder="e.g. Dec 2024" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="up-files">PDF Files (max 25 MB each)</label>
+          <input id="up-files" type="file" accept=".pdf" multiple class="input" style="padding-top:8px;" />
+        </div>
+        <button id="btn-upload-papers" class="btn btn-primary">Process Uploaded Papers</button>
+      </div>
+      <div id="upload-results" style="margin-top:16px;"></div>
+      <h2 class="section-head">Uploaded Papers</h2>
+      <div class="card table-wrap" id="papers-table"></div>
+    </section>
+
+    <!-- REVIEW -->
+    <section id="view-review" class="view">
+      <h1 class="page-title">Review Extracted Questions</h1>
+      <p class="subtitle">Fix split text, marks, year, type, and syllabus topic matches before scoring.</p>
+      <div class="card-cream-soft" style="margin-bottom:16px;">
+        <div class="field" style="margin-bottom:0;">
+          <label for="rev-paper">Select Paper</label>
+          <select id="rev-paper" class="select"></select>
+        </div>
+      </div>
+      <div id="review-area"></div>
+    </section>
+
+    <!-- PREDICT -->
+    <section id="view-predict" class="view">
+      <h1 class="page-title">Topic Predictions</h1>
+      <p class="subtitle">Predictions are probabilities backed by past-paper evidence, never guarantees. All syllabus topics are shown.</p>
+
+      <details class="acc">
+        <summary>Load or Update Syllabus</summary>
+        <div style="margin-top:14px;">
+          <div class="field">
+            <label for="syl-file">Upload syllabus (.txt, .md, .pdf)</label>
+            <input id="syl-file" type="file" accept=".txt,.md,.pdf" class="input" style="padding-top:8px;" />
+          </div>
+          <div class="field">
+            <label for="syl-text">Or paste syllabus text</label>
+            <textarea id="syl-text" class="textarea" placeholder="Unit I: Physical Layer&#10;OSI Model, TCP/IP Suite..."></textarea>
+          </div>
+          <button id="btn-save-syllabus" class="btn btn-primary">Save Syllabus &amp; Match Questions</button>
+          <div id="syl-msg" style="margin-top:12px;"></div>
+        </div>
+      </details>
+
+      <div id="predict-warnings" style="margin-top:14px;"></div>
+      <div class="grid-2" style="margin-top:16px;align-items:end;">
+        <div class="field" style="margin-bottom:0;">
+          <label for="pred-unit">Filter by Unit</label>
+          <select id="pred-unit" class="select"><option value="all">All Units</option></select>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="pred-topk">Backtest Top-K (<span id="pred-topk-val">5</span>)</label>
+          <input id="pred-topk" type="range" min="1" max="15" value="5" style="width:100%;" />
+        </div>
+      </div>
+
+      <h2 class="section-head">Backtest on Hidden Latest Paper</h2>
+      <div id="backtest-box"></div>
+      <h2 class="section-head">Ranked Syllabus Topics</h2>
+      <div class="card table-wrap" id="ranked-table"></div>
+      <h2 class="section-head">Topic Evidence</h2>
+      <div id="evidence-list"></div>
+    </section>
+
+    <!-- MOCK PAPER -->
+    <section id="view-mock" class="view">
+      <h1 class="page-title">Mock Paper Builder</h1>
+      <div class="notice">Practice only: questions are generated from topic likelihood scores and are not guaranteed to appear in the actual exam.</div>
+
+      <details class="acc">
+        <summary>Exam Pattern Settings</summary>
+        <div id="pattern-editor" style="margin-top:14px;"></div>
+      </details>
+
+      <div class="card-cream-soft" style="margin-top:16px;">
+        <div class="grid-2" style="align-items:end;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="mock-title">Mock Paper Title</label>
+            <input id="mock-title" type="text" class="input" placeholder="CN Practice Paper" />
+          </div>
+          <button id="btn-gen-mock" class="btn btn-primary">Generate Mock Paper</button>
+        </div>
+      </div>
+
+      <div id="mock-preview" style="margin-top:20px;"></div>
+      <h2 class="section-head">Saved Mock Papers</h2>
+      <div id="mocks-list"></div>
+    </section>
+
+    <!-- LEARN -->
+    <section id="view-learn" class="view">
+      <h1 class="page-title">Study Tutor</h1>
+      <p class="subtitle">Answers are grounded in your uploaded notes with page citations. Outside knowledge is always labeled.</p>
+
+      <details class="acc">
+        <summary>Upload &amp; Manage Study Notes</summary>
+        <div style="margin-top:14px;">
+          <div class="field">
+            <label for="note-files">Upload notes (.pdf, .txt, .md)</label>
+            <input id="note-files" type="file" accept=".pdf,.txt,.md" multiple class="input" style="padding-top:8px;" />
+          </div>
+          <button id="btn-upload-notes" class="btn btn-primary btn-sm">Index Uploaded Notes</button>
+          <div id="notes-msg" style="margin-top:10px;"></div>
+          <div id="notes-list" style="margin-top:12px;"></div>
+        </div>
+      </details>
+
+      <div class="card-cream-soft" style="margin-top:16px;">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center;">
+          <div class="btn-row">
+            <span style="font-size:13px;font-weight:600;color:#6B6259;">Depth:</span>
+            <select id="chat-depth" class="select" style="width:140px;height:36px;">
+              <option value="quick">Quick</option>
+              <option value="standard" selected>Standard</option>
+              <option value="deep">Deep</option>
+            </select>
+          </div>
+          <button id="btn-clear-chat" class="btn btn-secondary btn-sm">Clear Chat</button>
+        </div>
+        <div id="top-topic-chips" class="btn-row" style="margin-top:12px;"></div>
+        <div id="chat-box" class="chat-box"></div>
+        <div style="display:flex;gap:10px;">
+          <input id="chat-input" type="text" class="input" placeholder="Ask a concept from your notes..." />
+          <button id="btn-send-chat" class="btn btn-primary">Ask</button>
+        </div>
+        <div id="chat-related" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="view-quiz" class="view">
+      <h1 class="page-title">Quiz &amp; Revision Planner</h1>
+      <p class="subtitle">Wrong answers automatically lower mastery and push topics to the top of your daily revision plan.</p>
+
+      <div class="grid-3" id="quiz-stats" style="margin-bottom:18px;"></div>
+
+      <div class="card-cream-soft">
+        <div class="grid-3" style="align-items:end;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="quiz-topic">Topic</label>
+            <select id="quiz-topic" class="select"></select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="quiz-count">Questions (<span id="quiz-count-val">4</span>)</label>
+            <input id="quiz-count" type="range" min="2" max="8" value="4" style="width:100%;" />
+          </div>
+          <button id="btn-gen-quiz" class="btn btn-primary">Generate Quiz</button>
+        </div>
+      </div>
+
+      <div id="quiz-area" style="margin-top:18px;"></div>
+      <div id="quiz-results" style="margin-top:18px;"></div>
+
+      <div class="grid-2" style="margin-top:24px;">
+        <div class="card">
+          <h3 style="margin-top:0;">Weak Topics</h3>
+          <div id="weak-topics-box"></div>
+          <button id="btn-retry-missed" class="btn btn-secondary btn-sm" style="display:none;margin-top:10px;">Retry Missed Questions</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">Mastery Progress</h3>
+          <div id="mastery-bars"></div>
+        </div>
+      </div>
+
+      <h2 class="section-head">Daily Revision Plan</h2>
+      <div class="card-cream-soft">
+        <div class="btn-row">
+          <input id="exam-date" type="date" class="input" style="width:190px;" />
+          <button id="btn-build-plan" class="btn btn-primary">Build / Update Plan</button>
+          <button id="btn-reschedule" class="btn btn-secondary">Reschedule Missed Tasks</button>
+        </div>
+        <div id="plan-warning" style="margin-top:10px;"></div>
+        <div id="tasks-list" style="margin-top:14px;"></div>
+      </div>
+
+      <details class="acc" style="margin-top:18px;">
+        <summary>Reset Subject Progress</summary>
+        <p style="font-size:13px;color:#6B6259;">Deletes quiz attempts, revision tasks, and exam date for this subject only.</p>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+          <input id="confirm-reset-cb" type="checkbox" /> I understand this permanently deletes progress for this subject.
+        </label>
+        <button id="btn-reset-progress" class="btn btn-danger btn-sm" disabled>Confirm Reset Progress</button>
+      </details>
+    </section>
+  </main>
+
+  <div class="sunset-stripe"></div>
+  <footer class="footer">
+    <div class="footer-inner">
+      <div><strong>PYQPILOT_</strong> · Local-first B.Tech CSE study agent (Ollama + Tesseract + SQLite FTS5)</div>
+      <div>Predictions are probabilities backed by past-paper evidence, never guarantees.</div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
